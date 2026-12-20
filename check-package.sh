@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+archive="$(npm pack --silent --ignore-scripts --pack-destination "$tmp")"
+tar -tf "$tmp/$archive" | LC_ALL=C sort > "$tmp/contents"
+printf '%s\n' package/LICENSE package/README.md package/index.d.ts package/index.mjs package/package.json | diff - "$tmp/contents"
+npm install --prefix "$tmp/app" --offline --ignore-scripts --no-audit --no-fund "$tmp/$archive"
+cd "$tmp/app"
+node --input-type=module -e 'import { Jobs, defineJob, verifyWebhook } from "@primitivesystems/sdk"
+for (const fn of [Jobs, defineJob, verifyWebhook]) if (typeof fn !== "function") process.exit(1)'

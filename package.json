@@ -12,7 +12,7 @@
     "node": ">=24.20.0 <25"
   },
   "scripts": {
-    "test": "node --test sdk.test.mjs"
+    "test": "node --test sdk.test.mjs && sh check-package.sh"
   },
   "repository": {
     "type": "git",
