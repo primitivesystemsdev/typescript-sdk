@@ -62,7 +62,15 @@ Use only the [declared filters](index.d.ts) with `runs.list`. It cannot look up 
 
 ## Retrieve a result
 
-After checking application ownership of the requested run, poll `jobs.runs.get(id)` or wait outside the web request with `jobs.runs.wait(id, {timeoutMs: 30000})`. A `PENDING` error leaves the job intact. Handle failed, timed-out and cancelled states before downloading anything. Inspect attempts, usage, progress or `jobs.runs.logs(id)`. Use `jobs.artifacts.downloadVerified(run.artifacts[0])` to check the file length and SHA-256, then force a private attachment with a safe filename. `jobs.runs.verify(id)` checks platform completion, evidence and every promoted file. It cannot establish external delivery.
+After checking application ownership of the requested run, poll `jobs.runs.get(id)` or wait outside the web request with `jobs.runs.wait(id, {timeoutMs: 30000})`. A `PENDING` error leaves the job intact. Handle failed, timed-out and cancelled states before downloading anything. Inspect attempts, usage, progress or `jobs.runs.logs(id)`. A successful run can publish several files.
+
+### Which file is the report?
+
+If your job returns `{ artifactId: file.id }`, find that exact ID in `run.artifacts`. File order can change. The first entry might be an audit log. A commit receipt identifies a separate write and cannot select the file.
+
+See the [server example](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) for a job named `report`. It checks the run, returned ID, name, MIME type and expiry. It then calls `jobs.artifacts.downloadVerified(file)` to check the length and SHA-256 against the selected file’s metadata. For a deterministic CSV, you can also supply an independently computed digest to catch a valid but incorrect report.
+
+Keep the API key on your server. Check ownership on each read and serve the verified bytes as a private, uncached attachment with a fixed filename. Stop if the selected file is missing. `jobs.runs.verify(id)` checks platform completion, evidence and available promoted files. It cannot confirm the business result or delivery to the owner.
 
 Call `await jobs.usage()` for workspace seconds, remaining project budget and current execution limits, including concurrency. Capacity can change. A queued run reserves capacity for the maximum attempts. At settlement, inspect `run.usage` for the reservation, used and released seconds and `run.costMicroUsd` for actual compute credit consumed. `run.queueMs` measures time to initial scheduling and `run.executionMs` sums measured attempts. Either can be null before measurement. A launched attempt has a 60-second billing minimum. CLI deployment authorization stays separate from the application key.
 
