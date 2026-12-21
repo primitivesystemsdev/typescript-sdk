@@ -8,5 +8,5 @@ tar -tf "$tmp/$archive" | LC_ALL=C sort > "$tmp/contents"
 printf '%s\n' package/LICENSE package/README.md package/index.d.ts package/index.mjs package/package.json | diff - "$tmp/contents"
 npm install --prefix "$tmp/app" --offline --ignore-scripts --no-audit --no-fund "$tmp/$archive"
 cd "$tmp/app"
-node --input-type=module -e 'import { Jobs, defineJob, verifyWebhook } from "@primitivesystems/sdk"
+node --input-type=module -e 'import { Jobs, defineJob, verifyWebhook } from "@primitivesystemsdev/sdk"
 for (const fn of [Jobs, defineJob, verifyWebhook]) if (typeof fn !== "function") process.exit(1)'

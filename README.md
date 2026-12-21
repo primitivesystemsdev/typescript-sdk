@@ -16,20 +16,22 @@ The first submission loses its reply. Check that the client sends the same key a
 
 ## Install in an application
 
-Follow the [signed installation guide](https://primitivesystems.dev/docs/install) for the SDK and CLI. The SDK's versioned npm archive is available directly from the publisher.
+For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/sdk), install the SDK on the server and use the imports below.
 
 ```sh
-npm install --ignore-scripts --save-exact https://primitivesystems.dev/releases/0.2.0/primitivesystems-sdk-0.2.0.tgz
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.0
 ```
 
-This repository publishes the [MIT-licensed source](LICENSE). The runtime and declarations match the signed 0.2.0 archive byte for byte. The packaging, license and README here are separate. The SDK is server-side ESM. The CLI and hosted service have their own terms.
+The [signed installation guide](https://primitivesystems.dev/docs/install) covers the CLI and an alternative SDK archive. The archive uses `@primitivesystems/sdk`. If your app uses the signed archive, keep that import path and its lockfile checks. Choose one distribution per app. To migrate to npm, replace the SDK dependency and its imports together.
+
+Both distributions contain identical 0.2.0 runtime and declaration files. The package metadata, license and README differ. This [MIT license](LICENSE) covers the public SDK. The CLI and hosted service have separate terms.
 
 ## Submit from your backend
 
 Deploy a job named report with the CLI first. Set `JOBS_API_URL` to the exact origin and `JOBS_API_KEY` only on the server. Use a unique request ID per user action. Persist it before submission so a restart can reuse the original key and input.
 
 ```js
-import { Jobs } from "@primitivesystems/sdk"
+import { Jobs } from "@primitivesystemsdev/sdk"
 const jobs = new Jobs({ apiKey: process.env.JOBS_API_KEY })
 const receipt = await jobs.runs.create("report", {
   input: { accountId: "demo", month: "2026-11" },
@@ -58,7 +60,7 @@ Polling remains available without a webhook. For an eligible workspace, register
 Use the original bytes and request headers. Enforce a 4,096-byte limit on the inbound stream before buffering. The helper checks the HMAC-SHA256 over the timestamp, a period and the exact body, with a five-minute freshness window. It then checks the event version, IDs, terminal type and event time.
 
 ```js
-import { verifyWebhook } from "@primitivesystems/sdk"
+import { verifyWebhook } from "@primitivesystemsdev/sdk"
 
 export function parseCompletion(rawBytes, headers) {
   return verifyWebhook(rawBytes, headers, process.env.PRIMITIVE_SIGNING_SECRET)
@@ -67,4 +69,4 @@ export function parseCompletion(rawBytes, headers) {
 
 Reject malformed or stale events without changing state. In one transaction, insert `event.id` with a unique constraint and apply your business action only on a new insert. Respond with 2xx after commit, including for an already recorded event. A delivery failure does not change the run. Never use an event alone to authorize a download. Recheck the current user's ownership and retrieve the artifact using the correct project key.
 
-See [the developer guide](https://primitivesystems.dev/docs) and `index.d.ts` for the complete method signatures. Before removing the SDK, restore your original route, stop new submissions, drain active runs and revoke the application key. Uninstall with `npm remove @primitivesystems/sdk`.
+See [the developer guide](https://primitivesystems.dev/docs) and `index.d.ts` for the complete method signatures. Before removing the SDK, restore your original route, stop new submissions, drain active runs and revoke the application key. Uninstall with `npm remove @primitivesystemsdev/sdk`.

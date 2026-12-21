@@ -1,5 +1,5 @@
 {
-  "name": "@primitivesystems/sdk",
+  "name": "@primitivesystemsdev/sdk",
   "version": "0.2.0",
   "description": "Run finite TypeScript jobs from your server and verify private results.",
   "author": "Agentic Commerce Inc.",
