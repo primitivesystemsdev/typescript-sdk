@@ -12,7 +12,7 @@ cd typescript-sdk
 npm test
 ```
 
-The first submission loses its reply. Check that the client sends the same key and body on retry and rejects a corrupted download. For an interactive example with two browser sessions and persistent receipts, see [Next.js background jobs](https://github.com/primitivesystemsdev/nextjs-background-jobs).
+The first submission loses its reply. Check that the client sends the same key and body on retry and rejects a corrupted download. A second test shows why a single matching run cannot recover a lost receipt. For an interactive example with two browser sessions and persistent receipts, see [Next.js background jobs](https://github.com/primitivesystemsdev/nextjs-background-jobs).
 
 ## Install in an application
 
@@ -32,16 +32,35 @@ Deploy a job named report with the CLI first. Set `JOBS_API_URL` to the exact or
 
 ```js
 import { Jobs } from "@primitivesystemsdev/sdk"
-const jobs = new Jobs({ apiKey: process.env.JOBS_API_KEY })
-const receipt = await jobs.runs.create("report", {
-  input: { accountId: "demo", month: "2026-11" },
-  idempotencyKey: "report-demo-01"
-})
-// Save receipt.id against the authenticated owner's request.
-// Respond now with Response.json({ runId: receipt.id }, { status: 202 }).
+const jobs = new Jobs({ apiKey: process.env.JOBS_API_KEY, retries: 0 })
+
+// Pass the authorized request from your database, including its saved input.
+export function submitReport(request) {
+  if (!request.idempotencyKey) throw new Error("Missing saved request key")
+  return jobs.runs.create("report", {
+    input: request.input,
+    idempotencyKey: request.idempotencyKey
+  })
+}
 ```
 
-The server deduplicates requests with the same key and input. An input change requires a different key. Repeating an interrupted request with its original key is distinct from a replay, which starts another billed run. A network error can leave the original outcome unknown.
+Save the returned receipt ID against the authenticated owner’s request before responding with HTTP 202. The server deduplicates matching requests with the same key and input. An input change requires a different key. Repeating an interrupted request with its original key is distinct from a replay, which starts another billed run. A network error can leave the original outcome unknown.
+
+## What can I do after a lost response?
+
+**A single matching run cannot prove that your request was accepted.** The [loopback test](sdk.test.mjs) drops a response in two synthetic histories. In one, your request created the run. In the other, an earlier request created it. Both return exactly the same page, including the run ID, job, version and timestamp.
+
+| What you know | Next step |
+| --- | --- |
+| Your application saved the receipt against the authorized request | Use `jobs.runs.get(receipt.id)` in the original project and environment. Check the version and result before delivery. |
+| You lost the receipt and a first execution is still approved | Resend the exact stored input and original key to the same origin, workspace, project, environment and job. A matching retained request returns its receipt. If the first submission never arrived, this can start work on the currently active version and consume credit. |
+| The deadline passed, the version may no longer be acceptable, or you cannot establish the original scope and request | Keep the request unresolved. Stop automatic resubmission. Reconcile it from a trusted receipt. A new key or a replay can create another billable run. |
+
+SDK 0.2.0 allows two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
+
+Use only the [declared filters](index.d.ts) with `runs.list`. It cannot look up a submission key. Extra object properties can enter the query string in 0.2.0. Keep keys and inputs out of URLs. A result that has expired is a separate issue from a missing receipt.
+
+## Retrieve a result
 
 After checking application ownership of the requested run, poll `jobs.runs.get(id)` or wait outside the web request with `jobs.runs.wait(id, {timeoutMs: 30000})`. A `PENDING` error leaves the job intact. Handle failed, timed-out and cancelled states before downloading anything. Inspect attempts, usage, progress or `jobs.runs.logs(id)`. Use `jobs.artifacts.downloadVerified(run.artifacts[0])` to check the file length and SHA-256, then force a private attachment with a safe filename. `jobs.runs.verify(id)` checks platform completion, evidence and every promoted file. It cannot establish external delivery.
 

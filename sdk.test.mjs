@@ -50,3 +50,55 @@ test("recover an accepted job and verify private bytes", async (t) => {
   await assert.rejects(jobs.artifacts.downloadVerified(file),
     e => e instanceof JobsError && e.code === "DIGEST_MISMATCH");
 });
+
+test("one matching run cannot identify a lost submission", async (t) => {
+  const input = { month: "2026-11" };
+  const requestKey = "report:42";
+  const summary = {
+    id: "run_" + "a".repeat(32),
+    job: "report",
+    versionId: "ver_" + "1".repeat(32),
+    status: "succeeded",
+    createdAt: "2026-11-30T12:00:00.000Z",
+  };
+
+  async function simulate(accepted) {
+    // Two separate histories. In the second an earlier request has
+    // the same input, job and version as ours.
+    const records = new Map();
+    if (!accepted) records.set("report:41", summary);
+    const posts = [];
+    const server = createServer(async (req, res) => {
+      if (req.method === "POST" && req.url === "/v1/jobs/report/runs") {
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        const key = req.headers["idempotency-key"];
+        posts.push([key, body]);
+        if (accepted) records.set(key, summary);
+        return req.socket.destroy();
+      }
+      if (req.method === "GET" && req.url === "/v1/runs?job=report")
+        return res.end(JSON.stringify({ items: [...records.values()] }));
+      res.writeHead(404).end();
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const jobs = new Jobs({
+      baseUrl: "http://127.0.0.1:" + server.address().port,
+      apiKey: "local-test",
+      retries: 0,
+    });
+    await assert.rejects(
+      jobs.runs.create("report", { input, idempotencyKey: requestKey }),
+      e => e instanceof JobsError && e.error.outcome === "unknown",
+    );
+    const page = await jobs.runs.list({ job: "report" });
+    assert.deepEqual(posts, [[requestKey, JSON.stringify({ input })]]);
+    assert.equal(records.has(requestKey), accepted);
+    assert.equal(page.items.length, 1);
+    return page;
+  }
+
+  assert.deepEqual(await simulate(true), await simulate(false));
+});
