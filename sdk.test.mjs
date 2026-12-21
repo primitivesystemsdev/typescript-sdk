@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readReport } from "./examples/report-file.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -14,7 +15,13 @@ test("reject ambiguous origins and insecure remote transport", () => {
 test("recover an accepted job and verify private bytes", async (t) => {
   const attempts = [];
   let csv = Buffer.from("item,qty\npen,3\n");
-  const file = { id: "art_demo", size: csv.length, digest: hash("sha256", csv) };
+  const file = {
+    id: "art_demo", name: "report.csv", contentType: "text/csv",
+    size: csv.length, digest: hash("sha256", csv), expiresAt: "2099-01-01T00:00:00Z",
+  };
+  const audit = { ...file, id: "art_audit", name: "audit.csv" };
+  const output = { artifactId: file.id };
+  let downloads = 0;
   const server = createServer(async (req, res) => {
     if (req.headers.authorization !== "Bearer local-test")
       return res.writeHead(401).end();
@@ -26,7 +33,10 @@ test("recover an accepted job and verify private bytes", async (t) => {
       return res.writeHead(202).end(JSON.stringify({ id: "run_demo", status: "queued" }));
     }
     if (req.url === "/v1/runs/run_demo")
-      return res.end(JSON.stringify({ id: "run_demo", status: "succeeded", artifacts: [file] }));
+      return res.end(JSON.stringify({
+        id: "run_demo", job: "report", status: "succeeded", artifacts: [audit, file], output,
+      }));
+    if (req.url.includes("/artifacts/")) downloads++;
     if (req.url === "/v1/artifacts/art_demo/download") return res.end(csv);
     res.writeHead(404).end();
   });
@@ -45,9 +55,18 @@ test("recover an accepted job and verify private bytes", async (t) => {
   assert.deepEqual(attempts, [expected, expected]);
   const run = await jobs.runs.get(receipt.id);
   assert.equal(run.status, "succeeded");
-  assert.deepEqual(await jobs.artifacts.downloadVerified(run.artifacts[0]), csv);
+  output.artifactId = audit.id;
+  await assert.rejects(readReport(jobs, receipt.id), /No unique matching report/);
+  output.artifactId = "art_missing";
+  await assert.rejects(readReport(jobs, receipt.id), /No unique matching report/);
+  output.artifactId = file.id;
+  await assert.rejects(readReport(jobs, receipt.id, hash("sha256", "item,qty\npen,4\n")),
+    /Unexpected report contents/);
+  assert.equal(downloads, 0);
+  assert.deepEqual(await readReport(jobs, receipt.id, file.digest), csv);
+  assert.equal(downloads, 1);
   csv = Buffer.alloc(csv.length);
-  await assert.rejects(jobs.artifacts.downloadVerified(file),
+  await assert.rejects(readReport(jobs, receipt.id),
     e => e instanceof JobsError && e.code === "DIGEST_MISMATCH");
 });
 
