@@ -37,12 +37,15 @@ import { Jobs } from "@primitivesystemsdev/sdk"
 const jobs = new Jobs({ apiKey: process.env.JOBS_API_KEY, retries: 0 })
 
 // Pass the authorized request from your database, including its saved input.
-export function submitReport(request) {
+export async function submitReport(request) {
   if (!request.idempotencyKey) throw new Error("Missing saved request key")
-  return jobs.runs.create("report", {
+  const receipt = await jobs.runs.create("report", {
     input: request.input,
     idempotencyKey: request.idempotencyKey
   })
+  if (typeof receipt?.id !== "string" || !receipt.id)
+    throw new Error("Missing run ID. Keep the original request unresolved.")
+  return receipt
 }
 ```
 
@@ -58,7 +61,7 @@ Save the returned receipt ID against the authenticated owner’s request before 
 | You lost the receipt and a first execution is still approved | Resend the exact stored input and original key to the same origin, workspace, project, environment and job. A matching retained request returns its receipt. If the first submission never arrived, this can start work on the currently active version and consume credit. |
 | The deadline passed, the version may no longer be acceptable, or you cannot establish the original scope and request | Keep the request unresolved. Stop automatic resubmission. Reconcile it from a trusted receipt. A new key or a replay can create another billable run. |
 
-**Never resubmit based on `error.retryable` alone.** In 0.2.0 you may see `retryable: true` when all replies were lost. The SDK reuses its generated key inside one call. A queue redelivery, restart or second call can generate a different key. Even a rejection on the final attempt cannot rule out earlier acceptance.
+**Never resubmit based on a retry hint alone.** If you catch a `JobsError` as `err`, read `err.error.outcome` and `err.error.retryable`. In 0.2.0 you may see `retryable: true` when all replies were lost. The SDK reuses its generated key inside one call. A queue redelivery, restart or second call can generate a different key. Even a rejection on the final attempt cannot rule out earlier acceptance.
 
 Save the original action, scope, input and key together before the first send. For an intentional replay, save the source run ID and a separate key for that action. Use `jobs.runs.replay(sourceId, replayKey)` with the original pair only to recover that replay. Never replay to recover a missing create receipt. Interruption or cancellation of the local wait can also leave acceptance unknown.
 
@@ -66,7 +69,11 @@ The 0.2.1 source in this repository reports `outcome: "unknown"` and `retryable:
 
 SDK 0.2.0 allows two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
 
-Use only the [declared filters](index.d.ts) with `runs.list`. It cannot look up a submission key. Extra object properties can enter the query string in 0.2.0. Keep keys and inputs out of URLs. A result that has expired is a separate issue from a missing receipt.
+### Can I find a run by submission key?
+
+No. `runs.list` searches history. Build a new object with only the [filters](index.d.ts) you need, such as `await jobs.runs.list({ job: "report" })`. Never pass your saved request. In 0.2.0 extra fields can put private inputs or keys in the URL, and passing a `URLSearchParams` object can leave the search unfiltered.
+
+The 0.2.1 source accepts a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
 
 ## Retrieve a result
 

@@ -44,9 +44,29 @@ function slug(value) {
 const run = (id) => "/runs/" + slug(id);
 const trial = (id) => "/trials/" + slug(id);
 const job = (name) => "/jobs/" + slug(name);
-const params = (options) => {
+const runFilters = ["status", "job", "cursor", "from", "to", "runId"];
+const params = (options = {}, allowed) => {
+  if (
+    allowed &&
+    (!options ||
+      ![null, Object.prototype].includes(Object.getPrototypeOf(options)))
+  )
+    throw new TypeError("Expected a plain object of run filters.");
+  const entries = Object.entries(options ?? {});
+  if (
+    allowed &&
+    (Object.getOwnPropertyNames(options).length !== entries.length ||
+      entries.some(
+        ([key, value]) =>
+          !allowed.includes(key) ||
+          (value !== undefined && typeof value !== "string"),
+      ))
+  )
+    throw new TypeError(
+      "Use job, status, cursor, from, to or runId. Run history cannot look up a submission key.",
+    );
   const query = new URLSearchParams(
-    Object.entries(options ?? {}).filter(([, value]) => value !== undefined),
+    entries.filter(([, value]) => value !== undefined),
   );
   return query.size ? "?" + query : "";
 };
@@ -287,7 +307,7 @@ export class Jobs {
       }),
     get: (id, signal) => this.#request(run(id), { signal }),
     list: (filters, signal) =>
-      this.#request("/runs" + params(filters), { signal }),
+      this.#request("/runs" + params(filters, runFilters), { signal }),
     logs: (id, filters, signal) =>
       this.#request(run(id) + "/logs" + params(filters), { signal }),
     evidence: (id, signal) => this.#request(run(id) + "/evidence", { signal }),

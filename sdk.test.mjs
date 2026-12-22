@@ -159,3 +159,49 @@ test("An uncertain run must not invite a fresh submission", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({}, { status: 202 }));
   await assert.rejects(runs.create("report", request), uncertain);
 });
+
+test("run history rejects unsupported receipt filters before fetch", async (t) => {
+  const baseUrl = "https://fixture.invalid";
+  const { runs } = new Jobs({ baseUrl, apiKey: "synthetic", retries: 0 });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    calls.push(url);
+    return Response.json({ items: [] });
+  });
+
+  // A saved request held in a variable can pass TypeScript's structural checks.
+  const saved = { job: "report", idempotencyKey: "demo-request" };
+  for (const filters of [
+    saved,
+    { job: "report", versionId: "demo-version" },
+    { job: "report", input: { quantity: 4 } },
+    { job: ["report"] },
+    { job: "report", other: undefined },
+    new (class { job = "report" })(),
+    new URLSearchParams({ job: "report" }),
+  ]) {
+    assert.throws(
+      () => runs.list(filters),
+      (e) =>
+        e instanceof TypeError && !e.message.includes(saved.idempotencyKey),
+    );
+  }
+  assert.deepEqual(calls, []);
+
+  const filters = {
+    job: saved.job,
+    status: "succeeded",
+    cursor: "run_" + "a".repeat(32),
+    runId: "run_" + "b".repeat(32),
+    from: "2026-10-01",
+    to: "2026-11-01",
+  };
+  await runs.list();
+  await runs.list({ job: saved.job, cursor: undefined });
+  await runs.list(filters);
+  assert.deepEqual(calls, [
+    baseUrl + "/v1/runs",
+    baseUrl + "/v1/runs?job=report",
+    baseUrl + "/v1/runs?" + new URLSearchParams(filters),
+  ]);
+});
