@@ -121,3 +121,41 @@ test("one matching run cannot identify a lost submission", async (t) => {
 
   assert.deepEqual(await simulate(true), await simulate(false));
 });
+
+test("An uncertain run must not invite a fresh submission", async (t) => {
+  const options = { baseUrl: "https://fixture.invalid", apiKey: "synthetic" };
+  const { runs } = new Jobs({ ...options, retries: 0 });
+  const keys = [];
+  const limit = {
+    code: "limit",
+    message: "Busy",
+    outcome: "rejected",
+    retryable: true,
+  };
+  let loseNext = true;
+  t.mock.method(globalThis, "fetch", async (_, { headers }) => {
+    keys.push(headers["idempotency-key"]);
+    if (loseNext) {
+      loseNext = false;
+      throw new TypeError("reply lost");
+    }
+    return Response.json({ error: limit }, { status: 429 });
+  });
+  const uncertain = (e) =>
+    e.error.outcome === "unknown" && e.error.retryable === false;
+  await assert.rejects(runs.create("report", { input: {} }), uncertain);
+  loseNext = true;
+  await assert.rejects(runs.replay("run_test"), uncertain);
+  assert.ok(keys[0] && keys[1] && keys[0] !== keys[1]);
+  const request = { input: {}, idempotencyKey: "saved" };
+  await assert.rejects(runs.create("report", request), { error: limit });
+  loseNext = true;
+  const api = new Jobs({ ...options, retries: 1 });
+  await assert.rejects(
+    api.runs.create("report", request),
+    (e) => e.status === 429 && e.code === "limit" && uncertain(e),
+  );
+  assert.deepEqual(keys.slice(2), ["saved", "saved", "saved"]);
+  t.mock.method(globalThis, "fetch", async () => Response.json({}, { status: 202 }));
+  await assert.rejects(runs.create("report", request), uncertain);
+});

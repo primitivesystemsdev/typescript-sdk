@@ -31,6 +31,7 @@ export type ErrorBody = {
   code: string;
   requestId?: string;
   details?: unknown;
+  /** A transport hint. Never resubmit a run from this flag alone. */
   retryable?: boolean;
   retryAfterSeconds?: number;
   recovery?: string;
@@ -259,6 +260,8 @@ export class Jobs {
     microUsdPerSecond?: number;
   }>;
   runs: {
+    /** Save a unique key and the exact request before calling. An omitted key
+     * survives internal retries only. A new call can start another run. */
     create(
       name: string,
       params: { input: unknown; idempotencyKey?: string; signal?: AbortSignal },
@@ -284,6 +287,8 @@ export class Jobs {
     >;
     evidence(id: string, signal?: AbortSignal): Promise<Evidence>;
     cancel(id: string, signal?: AbortSignal): Promise<Receipt>;
+    /** Starts a new run. Persist a distinct key per intended replay and
+     * reuse it only to recover that replay of the same source. */
     replay(id: string, key?: string, signal?: AbortSignal): Promise<Receipt>;
     wait(
       id: string,
