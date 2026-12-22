@@ -355,6 +355,17 @@ export class Jobs {
     verify: async (id, signal) => {
       const state = await this.runs.get(id, signal);
       if (
+        state.id === id &&
+        state.status === "succeeded" &&
+        state.output === null &&
+        typeof state.contentExpiresAt === "string" &&
+        Date.parse(state.contentExpiresAt) <= Date.now()
+      )
+        throw new JobsError(409, {
+          code: "UNVERIFIED",
+          message: "Run content expired. Check for a saved result.",
+        });
+      if (
         state.status !== "succeeded" ||
         !Array.isArray(state.attempts) ||
         !Array.isArray(state.artifacts) ||
@@ -390,14 +401,22 @@ export class Jobs {
                 v.digest === file.digest &&
                 v.size === file.size,
             ),
-        ) ||
-        (state.output?.artifactId &&
-          !state.artifacts.some((file) => file.id === state.output.artifactId))
+        )
       )
         throw new JobsError(409, {
           code: "UNVERIFIED",
           message:
             "Run state and evidence disagree. Read back before delivery.",
+        });
+      // Both reads can omit a file before its parent output expires.
+      if (
+        state.output?.artifactId &&
+        !state.artifacts.some((file) => file.id === state.output.artifactId)
+      )
+        throw new JobsError(409, {
+          code: "UNVERIFIED",
+          message:
+            "The output names an unavailable file. Check the original run and any saved copy.",
         });
       const digests = [];
       for (const file of state.artifacts) {
