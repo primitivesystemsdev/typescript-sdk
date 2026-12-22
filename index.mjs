@@ -151,6 +151,7 @@ export class Jobs {
       binary = false,
       guest = false,
       trialToken,
+      runSubmission = false,
     } = {},
   ) {
     const headers = { accept: binary ? "*/*" : "application/json" };
@@ -173,6 +174,7 @@ export class Jobs {
     if (data !== undefined) headers["content-type"] = "application/json";
     const body = JSON.stringify(data);
     const canRetry = method === "GET" || !!key;
+    let unconfirmed = false;
     for (let i = 0; ; i++) {
       let wait = 200 * 2 ** i + Math.random() * 100;
       try {
@@ -204,6 +206,15 @@ export class Jobs {
         }
         if (
           response.ok &&
+          runSubmission &&
+          (typeof json?.id !== "string" || !json.id)
+        )
+          throw new JobsError(response.status, {
+            code: "UNCONFIRMED_RECEIPT",
+            message: "The response did not contain a run ID.",
+          });
+        if (
+          response.ok &&
           json &&
           typeof json === "object" &&
           !Array.isArray(json)
@@ -230,14 +241,34 @@ export class Jobs {
           !(error instanceof JobsError) ||
           [408, 429, 502, 503, 504].includes(error.status);
         if (!canRetry || !retryable || i >= this.retries || wait > 5000) {
-          if (error instanceof JobsError) throw error;
-          throw new JobsError(0, {
-            code: "UNREACHABLE",
-            message: "Check the API origin and connectivity.",
-            retryable: canRetry,
-            outcome: method === "GET" ? "read_failed" : "unknown",
-          });
+          // Internal retries reuse a key. A new call can generate another
+          // one, and a rejected retry cannot rule out earlier acceptance.
+          const failure =
+            error instanceof JobsError
+              ? error
+              : new JobsError(0, {
+                  code: "UNREACHABLE",
+                  message: "Check the API origin and connectivity.",
+                  retryable: canRetry,
+                  outcome: method === "GET" ? "read_failed" : "unknown",
+                });
+          if (
+            runSubmission &&
+            (unconfirmed || failure.error.outcome !== "rejected")
+          )
+            throw new JobsError(failure.status, {
+              ...failure.error,
+              message:
+                "Run acceptance is unknown. Check the original request before retrying.",
+              outcome: "unknown",
+              retryable: false,
+              recovery:
+                "Reconcile the original request. Do not resubmit without its saved key.",
+            });
+          throw failure;
         }
+        if (runSubmission && error?.error?.outcome !== "rejected")
+          unconfirmed = true;
         await sleep(wait, undefined, { signal });
       }
     }
@@ -250,6 +281,7 @@ export class Jobs {
       this.#request(job(name) + "/runs", {
         method: "POST",
         data: { input },
+        runSubmission: true,
         key: idempotencyKey,
         signal,
       }),
@@ -264,6 +296,7 @@ export class Jobs {
     replay: (id, key = randomUUID(), signal) =>
       this.#request(run(id) + "/replay", {
         method: "POST",
+        runSubmission: true,
         data: {},
         key,
         signal,

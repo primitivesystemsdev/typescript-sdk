@@ -2,6 +2,8 @@
 
 Return a durable run ID from a server route and let the user collect their report later. This TypeScript SDK targets Node 24. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Use a separately authorized CLI session for deployment.
 
+**Using 0.2.0?** Save a request key before calling `runs.create` or `runs.replay`. [A retry after a lost response](#what-can-i-do-after-a-lost-response) can start a second billable run if your application calls again without the same key. This checkout contains a fix for the retry hint. The npm command below installs 0.2.0.
+
 ## Try it without credentials
 
 Use Node 24.20+ on the 24.x line. The SDK has no runtime dependencies. The tests use a local HTTP server and synthetic data.
@@ -55,6 +57,12 @@ Save the returned receipt ID against the authenticated owner’s request before 
 | Your application saved the receipt against the authorized request | Use `jobs.runs.get(receipt.id)` in the original project and environment. Check the version and result before delivery. |
 | You lost the receipt and a first execution is still approved | Resend the exact stored input and original key to the same origin, workspace, project, environment and job. A matching retained request returns its receipt. If the first submission never arrived, this can start work on the currently active version and consume credit. |
 | The deadline passed, the version may no longer be acceptable, or you cannot establish the original scope and request | Keep the request unresolved. Stop automatic resubmission. Reconcile it from a trusted receipt. A new key or a replay can create another billable run. |
+
+**Never resubmit based on `error.retryable` alone.** In 0.2.0 you may see `retryable: true` when all replies were lost. The SDK reuses its generated key inside one call. A queue redelivery, restart or second call can generate a different key. Even a rejection on the final attempt cannot rule out earlier acceptance.
+
+Save the original action, scope, input and key together before the first send. For an intentional replay, save the source run ID and a separate key for that action. Use `jobs.runs.replay(sourceId, replayKey)` with the original pair only to recover that replay. Never replay to recover a missing create receipt. Interruption or cancellation of the local wait can also leave acceptance unknown.
+
+The 0.2.1 source in this repository reports `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
 
 SDK 0.2.0 allows two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
 
