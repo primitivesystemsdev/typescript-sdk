@@ -133,7 +133,7 @@ test("An uncertain run must not invite a fresh submission", async (t) => {
     retryable: true,
   };
   let loseNext = true;
-  t.mock.method(globalThis, "fetch", async (_, { headers }) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async (_, { headers }) => {
     keys.push(headers["idempotency-key"]);
     if (loseNext) {
       loseNext = false;
@@ -156,7 +156,7 @@ test("An uncertain run must not invite a fresh submission", async (t) => {
     (e) => e.status === 429 && e.code === "limit" && uncertain(e),
   );
   assert.deepEqual(keys.slice(2), ["saved", "saved", "saved"]);
-  t.mock.method(globalThis, "fetch", async () => Response.json({}, { status: 202 }));
+  fetchMock.mock.mockImplementation(async () => Response.json({}, { status: 202 }));
   await assert.rejects(runs.create("report", request), uncertain);
 });
 
@@ -203,5 +203,70 @@ test("run history rejects unsupported receipt filters before fetch", async (t) =
     baseUrl + "/v1/runs",
     baseUrl + "/v1/runs?job=report",
     baseUrl + "/v1/runs?" + new URLSearchParams(filters),
+  ]);
+});
+
+test("a successful report can outlive its files and output", async (t) => {
+  const id = "run_" + "1".repeat(32);
+  const attempts = [{ id: "attempt_1", exitCode: 0 }];
+  const record = {
+    id,
+    status: "succeeded",
+    job: "report",
+    retentionDays: 1,
+    contentExpiresAt: "2099-01-01T00:00:00Z",
+    output: { artifactId: "file_report" },
+    attempts,
+    artifacts: [],
+  };
+  const evidence = {
+    runId: id,
+    status: "succeeded",
+    attemptCount: 1,
+    attempts,
+    artifacts: [],
+  };
+  const requests = [];
+  const server = createServer((req, res) => {
+    requests.push(req.method + " " + req.url);
+    if (req.url === "/v1/runs/" + id)
+      return res.end(JSON.stringify(record));
+    if (req.url === "/v1/runs/" + id + "/evidence")
+      return res.end(JSON.stringify(evidence));
+    res.writeHead(404).end();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const jobs = new Jobs({
+    baseUrl: "http://127.0.0.1:" + server.address().port,
+    apiKey: "local-test",
+    retries: 0,
+  });
+  const unverified = (text) => assert.rejects(
+    jobs.runs.verify(id),
+    (e) => e instanceof JobsError && e.status === 409 &&
+      e.code === "UNVERIFIED" && text.test(e.message),
+  );
+  const result = await jobs.runs.get(id);
+  assert.equal(result.retentionDays, 1);
+  assert.equal(result.contentExpiresAt, record.contentExpiresAt);
+  await unverified(/unavailable file/i);
+  evidence.attemptCount = 2;
+  await unverified(/disagree/i);
+  evidence.attemptCount = 1;
+  record.output = null;
+  record.contentExpiresAt = "2000-01-01T00:00:00Z";
+  await unverified(/content expired/i);
+  delete record.contentExpiresAt;
+  await unverified(/execution with output/i);
+  assert.deepEqual(requests, [
+    "GET /v1/runs/" + id,
+    "GET /v1/runs/" + id,
+    "GET /v1/runs/" + id + "/evidence",
+    "GET /v1/runs/" + id,
+    "GET /v1/runs/" + id + "/evidence",
+    "GET /v1/runs/" + id,
+    "GET /v1/runs/" + id,
   ]);
 });

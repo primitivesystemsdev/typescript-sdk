@@ -111,6 +111,10 @@ export interface Run extends Receipt {
   events: RunEvent[];
   startedAt: string | null;
   finishedAt: string | null;
+  /** Days set at submission. Files and logs expire separately from their write times. */
+  retentionDays?: 1 | 3 | 7;
+  /** Input, output and progress message expiry. Null until the run finishes. */
+  contentExpiresAt?: string | null;
   progress: number;
   message: string | null;
   output: unknown;

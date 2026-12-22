@@ -89,6 +89,14 @@ Keep the API key on your server. Check ownership on each read and serve the veri
 
 Call `await jobs.usage()` for workspace seconds, remaining project budget and current execution limits, including concurrency. Capacity can change. A queued run reserves capacity for the maximum attempts. At settlement, inspect `run.usage` for the reservation, used and released seconds and `run.costMicroUsd` for actual compute credit consumed. `run.queueMs` measures time to initial scheduling and `run.executionMs` sums measured attempts. Either can be null before measurement. A launched attempt has a 60-second billing minimum. CLI deployment authorization stays separate from the application key.
 
+### The job succeeded. Why is the file missing?
+
+A run can stay `succeeded` after its files expire. Check the selected file’s `expiresAt` while it is listed. The clock starts when the file is written. The run’s `contentExpiresAt` covers the input, output and progress message. That deadline is measured from completion, so the file can disappear first. Each run keeps the `retentionDays` set at submission. Trial access can end sooner.
+
+If verification reports `UNVERIFIED`, read the original run again. A missing file alone cannot establish expiry. Check any saved copy against the expected contents. Starting another run can use more credit.
+
+The 0.2.1 source includes both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
+
 ## Worker contract
 
 Export a `defineJob` definition with a synchronous input parser, timeout, maximum attempts and an async run function. The adjacent JSON manifest controls admission. The server submits JSON only. Use `ctx.signal`, `ctx.log` and `ctx.progress`. `ctx.artifacts.put` accepts strings, byte arrays and async iterables. Every attempt stages its own output. Return the accepted artifact ID in `{artifactId: file.id}`.
