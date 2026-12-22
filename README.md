@@ -1,6 +1,6 @@
 # Primitive TypeScript SDK
 
-Return a durable run ID from a server route and let the user collect their report later. This TypeScript SDK targets Node 24. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Use a separately authorized CLI session for deployment.
+Return a durable run ID from a server route and let the user collect their report later. This TypeScript SDK targets Node 24. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Deploy separately with the console or CLI.
 
 **Using 0.2.0?** Save a request key before calling `runs.create` or `runs.replay`. [A retry after a lost response](#what-can-i-do-after-a-lost-response) can start a second billable run if your application calls again without the same key. This checkout contains a fix for the retry hint. The npm command below installs 0.2.0.
 
@@ -28,9 +28,24 @@ The [signed installation guide](https://primitivesystems.dev/docs/install) cover
 
 Both distributions contain identical 0.2.0 runtime and declaration files. The package metadata, license and README differ. This [MIT license](LICENSE) covers the public SDK. The CLI and hosted service have separate terms.
 
+## Can I try the published SDK without the CLI?
+
+Yes. Start in a separate directory with Node 24.20+ on the 24.x line and npm 11 or 12. This uses the **published SDK** with the actual price comparison job, a local HTTP server and temporary SQLite databases. No project key or credit is needed.
+
+```sh
+git clone https://github.com/primitivesystemsdev/examples.git
+cd examples
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.0
+node --test examples/accept-prices.test.mjs
+```
+
+The [first test](https://github.com/primitivesystemsdev/examples/blob/main/examples/accept-prices.test.mjs) drops a reply, reopens the database and recovers the run. It rejects a damaged file before saving the original CSV. Another test repeats an approval while the reply is pending. Both requests use one saved key.
+
+To run that example in a development project, [review the same files in the console](https://github.com/primitivesystemsdev/examples/blob/main/docs/browser-prices.md#review-a-job-without-building-a-bundle) and stop after activation. Follow the [server example](https://github.com/primitivesystemsdev/examples/blob/main/docs/accept-prices.md#connect-the-example-to-a-shop) for `prepared-prices`. Submitting from the console as well can start a second billable run.
+
 ## Submit from your backend
 
-Deploy a job named report with the CLI first. Set `JOBS_API_URL` to the exact origin and `JOBS_API_KEY` only on the server. Use a unique request ID per user action. Persist it before submission so a restart can reuse the original key and input.
+The snippet below uses a different job named `report`. Deploy and activate it separately. Set `JOBS_API_URL` to the exact origin and `JOBS_API_KEY` only on the server. Use a unique request ID per user action. Persist it before submission so a restart can reuse the original key and input.
 
 ```js
 import { Jobs } from "@primitivesystemsdev/sdk"
