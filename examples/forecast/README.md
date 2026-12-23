@@ -31,10 +31,39 @@ To call it from your Node application, import `runForecast` from
 Use this for occasional work and bound concurrent calls. Thread startup can
 cost more than a small forecast. A process exit loses the work.
 
+## Finish after the app exits
+
+On one machine with persistent disk, save the request in SQLite. Start in
+this directory with no `first-job/` folder. Review [the calculation](jobs/demand.ts)
+first. Both processes load this code with your normal Node permissions.
+npm 11 downloads the generator on first use. Use `input.json` here in place
+of the generator's generic sample. The worker runs locally without a key.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from './jobs/demand.ts#forecast'
+node request.mts forecast-1
+```
+
+[The caller](request.mts) checks `input.json` with the calculation's parser
+before saving the original bytes. For example, `"trials": 2` fails before it
+can block later work. Once you see `pending`, close the terminal. Return
+to this directory and run the worker.
+
+```sh
+node first-job/worker.mjs work-next
+node first-job/worker.mjs result forecast-1
+node request.mts forecast-1
+```
+
+The worker finds the request without its ID. Expect the same forecast as
+`node local.ts`. The last command recovers the completed receipt. Keep the ID
+and exact bytes together for retries. Use a fresh ID for changed input.
+Keep the code unchanged until pending requests finish.
+
 ## Check the SDK job locally
 
-When work needs to outlive the application, keep the calculation and
-change the entry point. [forecast.ts](jobs/forecast.ts) uses `defineJob`
+For a hosted worker, keep the calculation and change the entry point.
+[forecast.ts](jobs/forecast.ts) uses `defineJob`
 from the published SDK 0.2.0 with a strict Zod input and a cancellation
 signal. It calls the same calculation directly, without starting a nested
 worker.
