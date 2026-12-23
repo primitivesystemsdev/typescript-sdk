@@ -6,6 +6,8 @@ Return a durable run ID from a server route and let the user collect their repor
 
 ## Try it without credentials
 
+[Run your first TypeScript worker](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast) with Node alone, then check the same forecast as a typed SDK job.
+
 Use Node 24.20+ on the 24.x line. The SDK has no runtime dependencies. The tests use a local HTTP server and synthetic data.
 
 ```sh

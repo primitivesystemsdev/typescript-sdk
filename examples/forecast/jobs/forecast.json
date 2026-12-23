@@ -1,0 +1,42 @@
+{
+  "name": "forecast",
+  "timeoutSeconds": 120,
+  "maxAttempts": 2,
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "history",
+      "horizon",
+      "trials",
+      "seed"
+    ],
+    "properties": {
+      "history": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 520,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "horizon": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 104
+      },
+      "trials": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 20000
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      }
+    }
+  }
+}
