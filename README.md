@@ -18,6 +18,23 @@ npm test
 
 The first submission loses its reply. Check that the client sends the same key and body on retry and rejects a corrupted download. A second test shows why a single matching run cannot recover a lost receipt. For an interactive example with two browser sessions and persistent receipts, see [Next.js background jobs](https://github.com/primitivesystemsdev/nextjs-background-jobs).
 
+## Add a private CSV recovery test to an existing Node app
+
+What happens if the worker accepts a report and the app never gets the run ID? Try this in a standalone npm project on macOS or Linux with Node 24.20+ on the 24.x line, npm 11 and Git. You can use a plain Node project without React, a shadcn configuration or a Primitive account.
+
+Review the [GitHub registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/registry.json), [server helpers](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) and [test](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-recovery.test.mjs) first. Start with a clean working tree, no existing Primitive dependency and an unused `examples/primitive-report/` path. The command installs SDK 0.2.0, updates the npm manifest and lockfile and copies the two files and MIT license.
+
+```sh
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --yes shadcn@4.24.1 add primitivesystemsdev/typescript-sdk/report-recovery --yes &&
+node --test examples/primitive-report/report-recovery.test.mjs
+```
+
+The [shadcn CLI](https://ui.shadcn.com/docs/registry/github) reads the default branch. To use a reviewed revision, append `#` and its full commit SHA to `report-recovery`. Installation needs network access. Both tests run locally with temporary SQLite storage and a simulated Jobs API on loopback.
+
+The first app process loses the reply. The second reuses the saved input and key to recover the HTTP 202 receipt. A third reads the saved ID without submitting again. The test denies a second owner, selects the CSV after an unrelated file and rejects changed bytes of the same length.
+
+Use `submitReport` and `readReport` from `examples/primitive-report/report-file.mjs` on your server. Supply your own authorization and durable request storage. The test allows a new execution if the first request never arrived. [Check that recovery is still authorized](#what-can-i-do-after-a-lost-response) before repeating a real submission.
+
 ## Install in an application
 
 For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/sdk), install the SDK on the server and use the imports below.

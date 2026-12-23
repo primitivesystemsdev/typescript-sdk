@@ -7,6 +7,8 @@ archive="$(npm pack --silent --ignore-scripts --pack-destination "$tmp")"
 tar -tf "$tmp/$archive" | LC_ALL=C sort > "$tmp/contents"
 printf '%s\n' package/LICENSE package/README.md package/index.d.ts package/index.mjs package/package.json | diff - "$tmp/contents"
 npm install --prefix "$tmp/app" --offline --ignore-scripts --no-audit --no-fund "$tmp/$archive"
+cp examples/report-file.mjs examples/report-recovery.test.mjs "$tmp/app/"
 cd "$tmp/app"
+node --test report-recovery.test.mjs
 node --input-type=module -e 'import { Jobs, defineJob, verifyWebhook } from "@primitivesystemsdev/sdk"
 for (const fn of [Jobs, defineJob, verifyWebhook]) if (typeof fn !== "function") process.exit(1)'
