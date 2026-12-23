@@ -20,3 +20,15 @@ export async function readReport(jobs, runId, expectedDigest) {
   if (Date.now() >= expiry) throw new Error("Report expired during download");
   return bytes;
 }
+
+// Persist the approved input and key under the owner before the first attempt.
+// Only retry when a first execution is still acceptable in the same project.
+export async function submitReport(jobs, request) {
+  const { input, idempotencyKey } = request;
+  if (input === undefined || typeof idempotencyKey !== "string" || !idempotencyKey)
+    throw new Error("Missing saved request input or key");
+  const receipt = await jobs.runs.create("report", { input, idempotencyKey });
+  if (typeof receipt?.id !== "string" || !/^run_[a-f0-9]{32}$/.test(receipt.id) || receipt.job !== "report")
+    throw new Error("Missing or mismatched report receipt. Keep the original request unresolved.");
+  return receipt;
+}

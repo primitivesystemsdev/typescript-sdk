@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "primitive-systems",
+  "homepage": "https://github.com/primitivesystemsdev/typescript-sdk",
+  "items": [
+    {
+      "name": "report-recovery",
+      "type": "registry:item",
+      "title": "Recover a private CSV after a lost response",
+      "description": "Submit a saved request with the Primitive SDK and verify the returned file. Includes a Node.js test with a local HTTP server and temporary SQLite storage.",
+      "dependencies": ["@primitivesystemsdev/sdk@0.2.0"],
+      "files": [
+        {
+          "path": "examples/report-file.mjs",
+          "type": "registry:file",
+          "target": "~/examples/primitive-report/report-file.mjs"
+        },
+        {
+          "path": "examples/report-recovery.test.mjs",
+          "type": "registry:file",
+          "target": "~/examples/primitive-report/report-recovery.test.mjs"
+        },
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/examples/primitive-report/LICENSE"
+        }
+      ],
+      "docs": "Run node --test examples/primitive-report/report-recovery.test.mjs with Node 24.20+ on the 24.x line. This test uses only synthetic data on loopback."
+    }
+  ]
+}
