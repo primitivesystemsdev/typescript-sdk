@@ -36,8 +36,9 @@ export function origin(value) {
     throw new TypeError("Expected an HTTPS API origin or loopback HTTP origin");
   return u.origin;
 }
+const slugPattern = /^[a-zA-Z0-9_-]{1,128}$/;
 function slug(value) {
-  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(value || ""))
+  if (!slugPattern.test(value || ""))
     throw new TypeError("Expected a job name or id");
   return value;
 }
@@ -227,11 +228,11 @@ export class Jobs {
         if (
           response.ok &&
           runSubmission &&
-          (typeof json?.id !== "string" || !json.id)
+          (typeof json?.id !== "string" || !slugPattern.test(json.id))
         )
           throw new JobsError(response.status, {
             code: "UNCONFIRMED_RECEIPT",
-            message: "The response did not contain a run ID.",
+            message: "The response did not contain a usable run ID.",
           });
         if (
           response.ok &&

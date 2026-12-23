@@ -156,8 +156,12 @@ test("An uncertain run must not invite a fresh submission", async (t) => {
     (e) => e.status === 429 && e.code === "limit" && uncertain(e),
   );
   assert.deepEqual(keys.slice(2), ["saved", "saved", "saved"]);
-  fetchMock.mock.mockImplementation(async () => Response.json({}, { status: 202 }));
-  await assert.rejects(runs.create("report", request), uncertain);
+  // A successful response needs an ID the client can use in runs.get.
+  for (const id of [undefined, "", 42, "run 1", "x".repeat(129)]) {
+    fetchMock.mock.mockImplementation(async () => Response.json({ id }, { status: 202 }));
+    await assert.rejects(runs.create("report", request), uncertain);
+    await assert.rejects(runs.replay("run_test", "replay-key"), uncertain);
+  }
 });
 
 test("run history rejects unsupported receipt filters before fetch", async (t) => {
