@@ -47,6 +47,23 @@ The [signed installation guide](https://primitivesystems.dev/docs/install) cover
 
 The signed 0.2.0 archive matches the npm 0.2.0 runtime and declarations. The changes below apply to npm 0.2.1. This [MIT license](LICENSE) covers the public SDK. The CLI and hosted service have separate terms.
 
+## What happens if the chat closes after approval?
+
+In the app where you installed the SDK, review and save [approved-forecast.test.mts](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/approved-forecast.test.mts) with the `.mts` extension. Use Node 24.20+ on the 24.x line.
+
+```sh
+node --test approved-forecast.test.mts
+```
+
+This runs two tests with the installed SDK, temporary SQLite storage and simulated HTTP. No API key, model, deployment or other dependency is needed. The app records a proposed forecast and waits for the owner. Both tests close and reopen SQLite, then repeat the approval.
+
+| What the app saved | What happens after reopening |
+| --- | --- |
+| The run ID | One read returns the forecast. The 90th percentile is 199 units. |
+| A submission attempt with no reply | The state stays `submission_unknown`. There is no second submission. |
+
+The fixture uses one project, one version and a simulated result. [Run the calculation locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast) to check the numbers. In an app, authenticate the owner, bind the approved input, target and cost to the request, and recheck permission before submitting. The [AI SDK example](https://github.com/primitivesystemsdev/examples/tree/909cdc988fdcb1fa21d8e80d7d3a348fad92bd86/ai-sdk-worker) connects these steps to tool approval.
+
 ## Can I try the published SDK without the CLI?
 
 Yes. Start in a separate directory with Node 24.20+ on the 24.x line and npm 11 or 12. This uses the **published SDK** with the actual price comparison job, a local HTTP server and temporary SQLite databases. No project key or credit is needed.
@@ -63,6 +80,8 @@ The [first test](https://github.com/primitivesystemsdev/examples/blob/main/examp
 To run that example in a development project, [review the same files in the console](https://github.com/primitivesystemsdev/examples/blob/main/docs/browser-prices.md#review-a-job-without-building-a-bundle) and stop after activation. Follow the [server example](https://github.com/primitivesystemsdev/examples/blob/main/docs/accept-prices.md#connect-the-example-to-a-shop) for `prepared-prices`. Submitting from the console as well can start a second billable run.
 
 ## Submit from your backend
+
+Save this JavaScript as `submit.mjs`. The `.mjs` extension lets Node load the import even when `npm init -y` set the project type to `commonjs`. Use `.mts` for TypeScript modules run directly by Node in the same project.
 
 The snippet below uses a different job named `report`. Deploy and activate it separately. Set `JOBS_API_URL` to the exact origin and `JOBS_API_KEY` only on the server. Use a unique request ID per user action. Persist it before submission so a restart can reuse the original key and input.
 

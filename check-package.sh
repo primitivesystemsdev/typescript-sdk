@@ -6,9 +6,11 @@ trap 'rm -rf "$tmp"' EXIT
 archive="$(npm pack --silent --ignore-scripts --pack-destination "$tmp")"
 tar -tf "$tmp/$archive" | LC_ALL=C sort > "$tmp/contents"
 printf '%s\n' package/LICENSE package/README.md package/index.d.ts package/index.mjs package/package.json | diff - "$tmp/contents"
+mkdir "$tmp/app"
+printf '%s\n' '{"private":true,"type":"commonjs"}' > "$tmp/app/package.json"
 npm install --prefix "$tmp/app" --offline --ignore-scripts --no-audit --no-fund "$tmp/$archive"
-cp examples/report-file.mjs examples/report-recovery.test.mjs "$tmp/app/"
+cp examples/report-file.mjs examples/report-recovery.test.mjs examples/approved-forecast.test.mts "$tmp/app/"
 cd "$tmp/app"
-node --test report-recovery.test.mjs
+node --test report-recovery.test.mjs approved-forecast.test.mts
 node --input-type=module -e 'import { Jobs, defineJob, verifyWebhook } from "@primitivesystemsdev/sdk"
 for (const fn of [Jobs, defineJob, verifyWebhook]) if (typeof fn !== "function") process.exit(1)'
