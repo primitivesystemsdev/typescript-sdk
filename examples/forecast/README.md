@@ -115,6 +115,26 @@ the app root first.
 npm install --ignore-scripts --save-dev --save-exact esbuild@0.28.2
 ```
 
+## Check approval and read the saved result
+
+In the app where you installed SDK 0.2.2, save
+[approved-forecast.test.mts](../approved-forecast.test.mts) beside the app’s
+`package.json`. Run this from that directory. The test uses SQLite and
+simulated HTTP, with no key or deployment.
+
+```sh
+node --test approved-forecast.test.mts
+```
+
+After reopening SQLite, `check` returns a status string or `{ p90: 199 }` for
+the original sample. If approval lost its reply, the request stays
+`submission_unknown`. Reconcile it before considering another submission.
+
+The [Jobs API](https://primitivesystems.dev/openapi.json) lists the 200 newest
+non-retired versions. Stop if the approved version isn't visible as active.
+The API submits by job name, so a change between the check and submission
+can still cost credit. Check the version again on the receipt.
+
 ## Check the bundle before you deploy
 
 The example pins esbuild 0.28.2 because the CLI looks for the build tool
