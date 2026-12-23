@@ -92,6 +92,10 @@ export interface Attempt {
   billedSeconds: number | null;
   error: ErrorBody | null;
 }
+// Buffer.concat returns ArrayBuffer-backed bytes. Derive the
+// type to support compilers before typed arrays became generic (TS 5.7).
+type ArtifactBytes = ReturnType<typeof Uint8Array.of>;
+
 export interface Artifact {
   id: string;
   name: string;
@@ -324,11 +328,11 @@ export class Jobs {
     ): Promise<{ id: string; status: "retired" }>;
   };
   artifacts: {
-    download(id: string, signal?: AbortSignal): Promise<Uint8Array>;
+    download(id: string, signal?: AbortSignal): Promise<ArtifactBytes>;
     downloadVerified(
       file: Pick<Artifact, "id" | "size" | "digest">,
       signal?: AbortSignal,
-    ): Promise<Uint8Array>;
+    ): Promise<ArtifactBytes>;
   };
   trials: {
     create(): Promise<Trial & { token: string }>;

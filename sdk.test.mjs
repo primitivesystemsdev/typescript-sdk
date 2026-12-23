@@ -63,7 +63,10 @@ test("recover an accepted job and verify private bytes", async (t) => {
   await assert.rejects(readReport(jobs, receipt.id, hash("sha256", "item,qty\npen,4\n")),
     /Unexpected report contents/);
   assert.equal(downloads, 0);
-  assert.deepEqual(await readReport(jobs, receipt.id, file.digest), csv);
+  const bytes = await readReport(jobs, receipt.id, file.digest);
+  assert.deepEqual(bytes, csv);
+  assert.ok(bytes.buffer instanceof ArrayBuffer);
+  assert.deepEqual(Buffer.from(await new Response(bytes).arrayBuffer()), csv);
   assert.equal(downloads, 1);
   csv = Buffer.alloc(csv.length);
   await assert.rejects(readReport(jobs, receipt.id),

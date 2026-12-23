@@ -2,7 +2,9 @@
 
 Return a durable run ID from a server route and let the user collect their report later. This TypeScript SDK targets Node 24. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Deploy separately with the console or CLI.
 
-**Upgrading to 0.2.1?** Save a request key before calling `runs.create` or `runs.replay`. [A retry after a lost response](#what-can-i-do-after-a-lost-response) can start a second billable run if your application calls again without the same key. Version 0.2.1 changes the retry hint for uncertain submissions and [checks history filters before sending](#can-i-find-a-run-by-submission-key).
+**Serving a report from a TypeScript route?** Version 0.2.2 fixes the types for `new Response(bytes)` and `new Blob([bytes])` after a download. An app using 0.2.1 can upgrade without changing its request or retry logic.
+
+**Upgrading from 0.2.0?** Save a request key before calling `runs.create` or `runs.replay`. [A retry after a lost response](#what-can-i-do-after-a-lost-response) can start a second billable run if your application calls again without the same key. Version 0.2.1 changes the retry hint for uncertain submissions and [checks history filters before sending](#can-i-find-a-run-by-submission-key).
 
 ## Try it without credentials
 
@@ -40,12 +42,12 @@ Use `submitReport` and `readReport` from `examples/primitive-report/report-file.
 For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/sdk), install the SDK on the server and use the imports below.
 
 ```sh
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.1
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2
 ```
 
 The [signed installation guide](https://primitivesystems.dev/docs/install) covers the CLI and an alternative SDK archive. The archive uses `@primitivesystems/sdk`. If your app uses the signed archive, keep that import path and its lockfile checks. Choose one distribution per app. To migrate to npm, replace the SDK dependency and its imports together.
 
-The signed 0.2.0 archive matches the npm 0.2.0 runtime and declarations. The changes below apply to npm 0.2.1. This [MIT license](LICENSE) covers the public SDK. The CLI and hosted service have separate terms.
+The signed 0.2.0 archive matches the npm 0.2.0 runtime and declarations. The 0.2.2 runtime is identical to 0.2.1. This [MIT license](LICENSE) covers the public SDK. The CLI and hosted service have separate terms.
 
 ## What happens if the chat closes after approval?
 
@@ -71,7 +73,7 @@ Yes. Start in a separate directory with Node 24.20+ on the 24.x line and npm 11 
 ```sh
 git clone https://github.com/primitivesystemsdev/examples.git
 cd examples
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.1
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2
 node --test examples/accept-prices.test.mjs
 ```
 
@@ -118,15 +120,15 @@ Save the returned receipt ID against the authenticated owner’s request before 
 
 Save the original action, scope, input and key together before the first send. For an intentional replay, save the source run ID and a separate key for that action. Use `jobs.runs.replay(sourceId, replayKey)` with the original pair only to recover that replay. Never replay to recover a missing create receipt. Interruption or cancellation of the local wait can also leave acceptance unknown.
 
-SDK 0.2.1 reports `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
+SDK 0.2.1 and 0.2.2 report `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
 
-SDK versions 0.2.0 and 0.2.1 allow two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
+SDK versions 0.2.0 through 0.2.2 allow two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
 
 ### Can I find a run by submission key?
 
 No. `runs.list` searches history. Build a new object with only the [filters](index.d.ts) you need, such as `await jobs.runs.list({ job: "report" })`. Never pass your saved request. In 0.2.0 extra fields can put private inputs or keys in the URL, and passing a `URLSearchParams` object can leave the search unfiltered.
 
-SDK 0.2.1 accepts a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
+SDK 0.2.1 and 0.2.2 accept a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
 
 ## Retrieve a result
 
@@ -138,7 +140,7 @@ If your job returns `{ artifactId: file.id }`, find that exact ID in `run.artifa
 
 See the [server example](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) for a job named `report`. It checks the run, returned ID, name, MIME type and expiry. It then calls `jobs.artifacts.downloadVerified(file)` to check the length and SHA-256 against the selected file’s metadata. For a deterministic CSV, you can also supply an independently computed digest to catch a valid but incorrect report.
 
-Keep the API key on your server. Check ownership on each read and serve the verified bytes as a private, uncached attachment with a fixed filename. Stop if the selected file is missing. `jobs.runs.verify(id)` checks platform completion, evidence and available promoted files. It cannot confirm the business result or delivery to the owner.
+Keep the API key on your server. Check ownership on each read and serve the verified bytes as a private, uncached attachment with a fixed filename. Pass the byte view directly to `new Response(bytes, { headers })`. Its `.buffer` can contain unrelated bytes from the same allocation. Stop if the selected file is missing. `jobs.runs.verify(id)` checks platform completion, evidence and available promoted files. It cannot confirm the business result or delivery to the owner.
 
 Call `await jobs.usage()` for workspace seconds, remaining project budget and current execution limits, including concurrency. Capacity can change. A queued run reserves capacity for the maximum attempts. At settlement, inspect `run.usage` for the reservation, used and released seconds and `run.costMicroUsd` for actual compute credit consumed. `run.queueMs` measures time to initial scheduling and `run.executionMs` sums measured attempts. Either can be null before measurement. A launched attempt has a 60-second billing minimum. CLI deployment authorization stays separate from the application key.
 
@@ -148,7 +150,7 @@ A run can stay `succeeded` after its files expire. Check the selected file’s `
 
 If verification reports `UNVERIFIED`, read the original run again. A missing file alone cannot establish expiry. Check any saved copy against the expected contents. Starting another run can use more credit.
 
-SDK 0.2.1 includes both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
+SDK 0.2.1 and 0.2.2 include both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
 
 ## Worker contract
 
