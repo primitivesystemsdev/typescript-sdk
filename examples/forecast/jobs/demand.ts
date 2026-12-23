@@ -24,7 +24,7 @@ export const LIMITS = {
 const CHUNK = 1000; // trials between cancellation checks
 
 export async function forecast(input: ForecastInput, signal?: AbortSignal): Promise<ForecastResult> {
-  const { history, horizon, trials, seed } = validate(input);
+  const { history, horizon, trials, seed } = parseForecastInput(input);
   const random = mulberry32(seed);
   const totals = new Float64Array(trials);
   let sum = 0;
@@ -59,7 +59,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function validate(input: unknown): ForecastInput {
+export function parseForecastInput(input: unknown): ForecastInput {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('input must be an object');
   const fields = input as Record<string, unknown>;
   for (const key of Object.keys(fields)) {

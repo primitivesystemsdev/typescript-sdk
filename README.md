@@ -8,16 +8,21 @@ Return a durable run ID from a server route and let the user collect their repor
 
 ## Try it without credentials
 
-[Run your first TypeScript worker](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast) with Node alone, then check the same forecast as a typed SDK job.
-
-Use Node 24.20+ on the 24.x line. The SDK has no runtime dependencies. The tests use a local HTTP server and synthetic data.
+Run a forecast in a worker thread with Node 24.20+ on the 24.x line.
+The example lives in the repository. No npm install or API key is needed.
 
 ```sh
 git clone https://github.com/primitivesystemsdev/typescript-sdk.git
 cd typescript-sdk
-npm test
+node examples/forecast/local.ts
 ```
 
+Expect `"p90":199` for the sample data. If the app can close before the
+calculation finishes, [save the same forecast in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#finish-after-the-app-exits)
+and pick it up in another process. For hosted execution, [check the SDK job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#check-the-sdk-job-locally)
+before deploying. Submitting to a deployed job requires a server key and can use credit.
+
+The SDK has no runtime dependencies. Run `npm test` from the repository root to exercise it against a local HTTP server and synthetic data.
 The first submission loses its reply. Check that the client sends the same key and body on retry and rejects a corrupted download. A second test shows why a single matching run cannot recover a lost receipt. For an interactive example with two browser sessions and persistent receipts, see [Next.js background jobs](https://github.com/primitivesystemsdev/nextjs-background-jobs).
 
 ## Add a private CSV recovery test to an existing Node app
