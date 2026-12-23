@@ -79,12 +79,48 @@ the TypeScript, compare the job's full input schema and settings with
 context against the worker result. They also check invalid inputs and
 cancellation. Nothing is submitted or deployed.
 
+## Run the job in a CommonJS app
+
+A new `npm init -y` app can have `"type": "commonjs"`. In that app, Node
+can reject the `import` in `forecast.ts` even when the CLI builds the job.
+Keep the `.ts` extension for the CLI. Copy [jobs/package.json](jobs/package.json)
+too. It makes the job files ES modules while the app stays CommonJS.
+
+Use a development copy of your app with **no existing `jobs/` path**.
+If the versions below conflict with your app, start in a fresh npm project.
+Run from its root on macOS or Linux. Point `src` at this example in your
+reviewed SDK checkout. These commands add the published SDK and Zod to
+your app and update its npm lockfile.
+
+```sh
+src=$(cd "/path/to/typescript-sdk/examples/forecast" && pwd) &&
+  mkdir jobs &&
+  cp "$src/jobs/package.json" "$src/jobs/demand.ts" \
+    "$src/jobs/forecast.ts" "$src/jobs/forecast.json" jobs/ &&
+  npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2 zod@4.6.7 &&
+  node --input-type=module -e '
+    import { readFileSync } from "node:fs";
+    import job from "./jobs/forecast.ts";
+    const input = job.input.parse(JSON.parse(readFileSync(0, "utf8")));
+    console.log(await job.run(input, { signal: AbortSignal.timeout(5000) }));
+  ' < "$src/input.json"
+```
+
+Expect `p90: 199` with the original sample. This forecast only uses the
+cancellation signal from the job context. It runs locally without a key.
+For the optional bundle check below, install the pinned build tool in
+the app root first.
+
+```sh
+npm install --ignore-scripts --save-dev --save-exact esbuild@0.28.2
+```
+
 ## Check the bundle before you deploy
 
 The example pins esbuild 0.28.2 because the CLI looks for the build tool
 in the app. For this optional check, use npm 11 on macOS or Linux. Keep the
 [verified 0.2.0 CLI](https://primitivesystems.dev/docs/install) in a separate
-project and use its full path. From the forecast directory, run
+project and use its full path. From the directory containing `jobs/`, run
 
 ```sh
 /path/to/tool/node_modules/.bin/primitivectl validate jobs/forecast.ts --json
@@ -92,4 +128,5 @@ project and use its full path. From the forecast directory, run
 
 Look for `status` set to `preview` and `mode` set to `offline`. Check that the
 file list includes `jobs/demand.ts` and the npm SDK. The preview builds the
-job without submitting it. The tests above check the calculation.
+job without submitting it. Stop at the preview for this local check.
+The tests above check the calculation.

@@ -50,6 +50,8 @@ For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/
 npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2
 ```
 
+**Writing your first worker in a CommonJS app?** [Run the forecast job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#run-the-job-in-a-commonjs-app) without changing the app’s package type. Keep the entry at `jobs/NAME.ts` with a matching `jobs/NAME.json` for the CLI. A successful bundle preview alone does not test the local import.
+
 The [signed installation guide](https://primitivesystems.dev/docs/install) covers the CLI and an alternative SDK archive. The archive uses `@primitivesystems/sdk`. If your app uses the signed archive, keep that import path and its lockfile checks. Choose one distribution per app. To migrate to npm, replace the SDK dependency and its imports together.
 
 The signed 0.2.0 archive matches the npm 0.2.0 runtime and declarations. The 0.2.2 runtime is identical to 0.2.1. This [MIT license](LICENSE) covers the public SDK. The CLI and hosted service have separate terms.
@@ -88,7 +90,7 @@ To run that example in a development project, [review the same files in the cons
 
 ## Submit from your backend
 
-Save this JavaScript as `submit.mjs`. The `.mjs` extension lets Node load the import even when `npm init -y` set the project type to `commonjs`. Use `.mts` for TypeScript modules run directly by Node in the same project.
+Save this JavaScript as `submit.mjs`. The `.mjs` extension lets Node load the import even when `npm init -y` set the project type to `commonjs`. Use `.mts` for a TypeScript caller run directly by Node in the same project.
 
 The snippet below uses a different job named `report`. Deploy and activate it separately. Set `JOBS_API_URL` to the exact origin and `JOBS_API_KEY` only on the server. Use a unique request ID per user action. Persist it before submission so a restart can reuse the original key and input.
 

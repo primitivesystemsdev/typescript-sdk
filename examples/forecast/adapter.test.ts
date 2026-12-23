@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import type { JobContext } from "@primitivesystemsdev/sdk";
 import { z } from "zod";
 import sample from "./input.json" with { type: "json" };
@@ -36,4 +39,19 @@ test("the SDK job returns the worker result and respects its context signal", as
   assert.deepEqual(await job.run(input, ctx), await runForecast(sample));
   controller.abort();
   await assert.rejects(job.run(input, ctx), { name: "AbortError" });
+});
+
+test("the copied job loads in a CommonJS app", async (t) => {
+  // Use the installed dependencies here, with a different nearest package.json.
+  const app = await mkdtemp(join(import.meta.dirname, ".commonjs-"));
+  t.after(() => rm(app, { recursive: true, force: true }));
+  await writeFile(join(app, "package.json"), '{"type":"commonjs"}');
+  const jobs = join(app, "jobs");
+  await mkdir(jobs);
+  for (const file of ["demand.ts", "forecast.ts", "forecast.json", "package.json"]) {
+    await copyFile(new URL(`./jobs/${file}`, import.meta.url), join(jobs, file));
+  }
+  const { default: copied } = await import(pathToFileURL(join(jobs, "forecast.ts")).href);
+  assert.equal(copied.name, job.name);
+  assert.deepEqual(copied.input.parse(sample), sample);
 });
