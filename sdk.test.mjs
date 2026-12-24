@@ -213,6 +213,38 @@ test("run history rejects unsupported receipt filters before fetch", async (t) =
   ]);
 });
 
+test("verify the run used for a local result comparison without reading it twice", async (t) => {
+  const baseUrl = "https://fixture.invalid";
+  const { runs } = new Jobs({ baseUrl, apiKey: "synthetic", retries: 0 });
+  const id = "run_forecast";
+  const url = baseUrl + "/v1/runs/" + id;
+  const attempts = [{ id: "attempt_1", exitCode: 0 }];
+  const calls = [];
+  const saved = { stockouts: 623 };
+  const run = { id, status: "succeeded", output: saved, attempts, artifacts: [] };
+  const evidence = { runId: id, status: "succeeded", attemptCount: 1, attempts, artifacts: [] };
+  t.mock.method(globalThis, "fetch", async (path) => {
+    calls.push(path);
+    return Response.json(path === url ? run : evidence);
+  });
+
+  const snapshot = await runs.snapshot(id);
+  assert.deepEqual(calls, [url]);
+  const proof = await snapshot.verify();
+  assert.equal(proof.platformVerified, true);
+  assert.deepEqual(snapshot.run.output, saved);
+  assert.deepEqual(calls, [url, url + "/evidence"]);
+
+  // Existing callers receive only platform evidence, without the run or output.
+  assert.deepEqual(await runs.verify(id), proof);
+  assert.ok(!("output" in proof) && !("run" in proof));
+  // Mutating a working copy must not rewrite the original attempt.
+  snapshot.run.attempts[0].exitCode = 1;
+  assert.deepEqual(await snapshot.verify(), proof);
+  evidence.attemptCount = 2;
+  await assert.rejects(snapshot.verify(), (e) => e.code === "UNVERIFIED");
+});
+
 test("a successful report can outlive its files and output", async (t) => {
   const id = "run_" + "1".repeat(32);
   const attempts = [{ id: "attempt_1", exitCode: 0 }];
