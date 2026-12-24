@@ -176,6 +176,7 @@ export interface Evidence {
   attempts: Attempt[];
   artifacts: Artifact[];
 }
+type VerifiedEvidence = Evidence & { platformVerified: true; digests: string[] };
 export interface Manifest {
   inputSchema: Record<string, unknown>;
   timeoutSeconds: number;
@@ -302,10 +303,13 @@ export class Jobs {
       id: string,
       options?: { timeoutMs?: number; signal?: AbortSignal },
     ): Promise<Run>;
-    verify(
+    verify(id: string, signal?: AbortSignal): Promise<VerifiedEvidence>;
+    /** Read once. verify() checks the original run against fresh evidence and
+     * files using the same signal. Compare the unedited output yourself. */
+    snapshot(
       id: string,
       signal?: AbortSignal,
-    ): Promise<Evidence & { platformVerified: true; digests: string[] }>;
+    ): Promise<{ run: Run; verify(): Promise<VerifiedEvidence> }>;
   };
   jobs: {
     list(): Promise<

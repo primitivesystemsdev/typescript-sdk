@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/typescript-sdk
   RELEASE_REPO_ID: '1504919347'
   PACKAGE: '@primitivesystemsdev/sdk'
-  VERSION: '0.2.2'
-  ARCHIVE: primitivesystemsdev-sdk-0.2.2.tgz
+  VERSION: '0.2.3'
+  ARCHIVE: primitivesystemsdev-sdk-0.2.3.tgz
   NODE_VERSION: '24.20.0'
   NPM_VERSION: '11.19.0'
   MODE: ${{ inputs.mode }}

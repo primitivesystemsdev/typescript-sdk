@@ -112,7 +112,7 @@ src=$(cd "/path/to/typescript-sdk/examples/forecast" && pwd) &&
   mkdir jobs &&
   cp "$src/jobs/package.json" "$src/jobs/demand.ts" \
     "$src/jobs/forecast.ts" "$src/jobs/forecast.json" jobs/ &&
-  npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2 zod@4.6.7 &&
+  npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.3 zod@4.6.7 &&
   node --input-type=module -e '
     import { readFileSync } from "node:fs";
     import job from "./jobs/forecast.ts";
@@ -141,7 +141,7 @@ local test data. No install, credentials or deployment are needed.
 sh ../check-approval.sh
 ```
 
-To test an app where you installed SDK 0.2.2, save
+To test an app where you installed SDK 0.2.3, save
 [approved-forecast.test.mts](../approved-forecast.test.mts) beside the app’s
 `package.json`. Run this from that directory. The test uses SQLite and
 simulated HTTP, with no key or deployment.

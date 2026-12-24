@@ -353,8 +353,16 @@ export class Jobs {
         throw e;
       }
     },
-    verify: async (id, signal) => {
-      const state = await this.runs.get(id, signal);
+    verify: async (id, signal) => (await this.#readForVerification(id, signal)).verify(),
+    snapshot: async (id, signal) => {
+      const { state, verify } = await this.#readForVerification(id, signal);
+      // Keep the verifier's original separate from the caller's working copy.
+      return { run: structuredClone(state), verify };
+    },
+  };
+  async #readForVerification(id, signal) {
+    const state = await this.runs.get(id, signal);
+    const verify = async () => {
       if (
         state.id === id &&
         state.status === "succeeded" &&
@@ -425,8 +433,9 @@ export class Jobs {
         digests.push(file.digest);
       }
       return { ...evidence, digests, platformVerified: true };
-    },
-  };
+    };
+    return { state, verify };
+  }
   jobs = {
     list: () => this.#request("/jobs"),
     deploy: (name, data, { idempotencyKey, signal } = {}) =>

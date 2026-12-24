@@ -2,6 +2,8 @@
 
 Return a durable run ID from a server route and let the user collect their report later. This TypeScript SDK targets Node 24. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Deploy separately with the console or CLI.
 
+**Checking a saved result?** [Read the run once and verify that snapshot](#how-do-i-check-the-same-result-i-just-read) with SDK 0.2.3.
+
 **Serving a report from a TypeScript route?** Version 0.2.2 fixes the types for `new Response(bytes)` and `new Blob([bytes])` after a download. An app using 0.2.1 can upgrade without changing its request or retry logic.
 
 **Upgrading from 0.2.0?** Save a request key before calling `runs.create` or `runs.replay`. [A retry after a lost response](#what-can-i-do-after-a-lost-response) can start a second billable run if your application calls again without the same key. Version 0.2.1 changes the retry hint for uncertain submissions and [checks history filters before sending](#can-i-find-a-run-by-submission-key).
@@ -49,7 +51,7 @@ Use `submitReport` and `readReport` from `examples/primitive-report/report-file.
 For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/sdk), install the SDK on the server and use the imports below.
 
 ```sh
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.3
 ```
 
 **Writing your first worker in a CommonJS app?** [Run the forecast job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#run-the-job-in-a-commonjs-app) without changing the app’s package type. Keep the entry at `jobs/NAME.ts` with a matching `jobs/NAME.json` for the CLI. A successful bundle preview alone does not test the local import.
@@ -82,7 +84,7 @@ Yes. Start in a separate directory with Node 24.20+ on the 24.x line and npm 11 
 ```sh
 git clone https://github.com/primitivesystemsdev/examples.git
 cd examples
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.3
 node --test examples/accept-prices.test.mjs
 ```
 
@@ -129,19 +131,50 @@ Save the returned receipt ID against the authenticated owner’s request before 
 
 Save the original action, scope, input and key together before the first send. For an intentional replay, save the source run ID and a separate key for that action. Use `jobs.runs.replay(sourceId, replayKey)` with the original pair only to recover that replay. Never replay to recover a missing create receipt. Interruption or cancellation of the local wait can also leave acceptance unknown.
 
-SDK 0.2.1 and 0.2.2 report `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
+SDK versions 0.2.1 through 0.2.3 report `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
 
-SDK versions 0.2.0 through 0.2.2 allow two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
+SDK versions 0.2.0 through 0.2.3 allow two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
 
 ### Can I find a run by submission key?
 
 No. `runs.list` searches history. Build a new object with only the [filters](index.d.ts) you need, such as `await jobs.runs.list({ job: "report" })`. Never pass your saved request. In 0.2.0 extra fields can put private inputs or keys in the URL, and passing a `URLSearchParams` object can leave the search unfiltered.
 
-SDK 0.2.1 and 0.2.2 accept a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
+SDK versions 0.2.1 through 0.2.3 accept a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
 
 ## Retrieve a result
 
 After checking application ownership of the requested run, poll `jobs.runs.get(id)` or wait outside the web request with `jobs.runs.wait(id, {timeoutMs: 30000})`. A `PENDING` error leaves the job intact. Handle failed, timed-out and cancelled states before downloading anything. Inspect attempts, usage, progress or `jobs.runs.logs(id)`. A successful run can publish several files.
+
+### How do I check the same result I just read?
+
+In 0.2.3, use `runs.snapshot` when you need both the output and the
+execution evidence. It reads the run once. Keep the snapshot on the server
+for this request. Pass the receipt saved for the authorized owner in the
+original project and environment.
+
+```ts
+async function checkForecast(jobs: Jobs, receipt: Receipt, signal?: AbortSignal) {
+  const { run, verify } = await jobs.runs.snapshot(receipt.id, signal)
+  if (run.id !== receipt.id || run.job !== receipt.job ||
+      run.versionId !== receipt.versionId) throw new Error("Different receipt")
+  if (run.status !== "succeeded") return { status: run.status }
+  await verify()
+  if (run.contentExpiresAt !== undefined &&
+      !(Date.parse(run.contentExpiresAt ?? "") > Date.now())) {
+    throw new Error("Check the saved copy")
+  }
+  return { status: run.status, output: run.output }
+}
+```
+
+Import `Jobs` and `Receipt` as types from `@primitivesystemsdev/sdk`.
+`verify()` fetches fresh evidence and checks the original attempts and files.
+Editing the returned copy of `run` won't change what gets checked. Keep it
+unchanged. Validate the output against your application’s expected result
+before using it. A run can be successful even if the calculation is wrong.
+
+For a later status update, read a new snapshot. If you only need evidence,
+`await jobs.runs.verify(id)` still returns it without including the output.
 
 ### Which file is the report?
 
@@ -159,7 +192,7 @@ A run can stay `succeeded` after its files expire. Check the selected file’s `
 
 If verification reports `UNVERIFIED`, read the original run again. A missing file alone cannot establish expiry. Check any saved copy against the expected contents. Starting another run can use more credit.
 
-SDK 0.2.1 and 0.2.2 include both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
+SDK versions 0.2.1 through 0.2.3 include both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
 
 ## Worker contract
 
