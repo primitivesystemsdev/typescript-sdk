@@ -33,32 +33,47 @@ cost more than a small forecast. A process exit loses the work.
 
 ## Finish after the app exits
 
-On one machine with persistent disk, save the request in SQLite. Start in
-this directory with no `first-job/` folder. Review [the calculation](jobs/demand.ts)
-first. Both processes load this code with your normal Node permissions.
-npm 11 downloads the generator on first use. Use `input.json` here in place
+On Vercel Functions or another host with temporary disk, skip this section.
+Keep requests in durable application storage. For a self-contained job,
+[check SDK approval and recovery offline](#check-approval-and-read-the-saved-result).
+
+If the app and worker share a private, persistent local disk on one machine,
+save the request in SQLite. For this generator use Node 24.24+ on 24.x
+and npm 11. Start in this directory with no `first-job/` folder.
+Review [the calculation](jobs/demand.ts) first. Both processes load this
+code with your normal Node permissions.
+npm downloads the generator on first use. Use `input.json` here in place
 of the generator's generic sample. The worker runs locally without a key.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from './jobs/demand.ts#forecast'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from './jobs/demand.ts#forecast' &&
 node request.mts forecast-1
 ```
 
 [The caller](request.mts) checks `input.json` with the calculation's parser
 before saving the original bytes. For example, `"trials": 2` fails before it
-can block later work. Once you see `pending`, close the terminal. Return
-to this directory and run the worker.
+can block later work. Close the terminal after saving the request. If the
+reply was lost, keep the original files. Back in this directory, check the
+ID, job definition and exact input bytes without submitting again.
 
 ```sh
-node first-job/worker.mjs work-next
-node first-job/worker.mjs result forecast-1
-node request.mts forecast-1
+node first-job/worker.mjs confirm forecast-1 < input.json
 ```
 
-The worker finds the request without its ID. Expect the same forecast as
-`node local.ts`. The last command recovers the completed receipt. Keep the ID
-and exact bytes together for retries. Use a fresh ID for changed input.
-Keep the code unchanged until pending requests finish.
+Read the JSON status. Stop on `conflict` or error and check the original
+queue and input. A conflict can exit with code zero. On `pending`, run
+both lines if no worker is active. On `succeeded`, run just the second.
+
+```sh
+node first-job/worker.mjs work-next --id forecast-1 &&
+node first-job/worker.mjs result forecast-1
+```
+
+Expect the same forecast as `node local.ts`. Use a fresh ID for a different
+forecast. Keep the code and input unchanged until the request finishes.
+For a queue created with 0.4.0, keep its worker and use the original
+`node request.mts forecast-1` to retry an approved request with the same
+input. That version has no `confirm` command.
 
 ## Check the SDK job locally
 
@@ -117,7 +132,16 @@ npm install --ignore-scripts --save-dev --save-exact esbuild@0.28.2
 
 ## Check approval and read the saved result
 
-In the app where you installed SDK 0.2.2, save
+To try the SDK in this checkout on macOS or Linux, run the following from
+`examples/forecast`. The [runner](../check-approval.sh) copies the SDK and
+test into a temporary app. The tests simulate HTTP and use SQLite only for
+local test data. No install, credentials or deployment are needed.
+
+```sh
+sh ../check-approval.sh
+```
+
+To test an app where you installed SDK 0.2.2, save
 [approved-forecast.test.mts](../approved-forecast.test.mts) beside the app’s
 `package.json`. Run this from that directory. The test uses SQLite and
 simulated HTTP, with no key or deployment.
