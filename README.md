@@ -17,10 +17,12 @@ cd typescript-sdk
 node examples/forecast/local.ts
 ```
 
-Expect `"p90":199` for the sample data. If the app can close before the
-calculation finishes, [save the same forecast in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#finish-after-the-app-exits)
-and pick it up in another process. For hosted execution, [check the SDK job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#check-the-sdk-job-locally)
-before deploying. Submitting to a deployed job requires a server key and can use credit.
+Expect `"p90":199`. The thread stops when the app exits. To keep the request, choose where the worker runs.
+
+- **One server with persistent disk** · [Save the forecast in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#finish-after-the-app-exits) and finish it in another process.
+- **Serverless app** · Keep receipts in durable storage. Run `sh examples/check-approval.sh` from this checkout on macOS or Linux to try the SDK with simulated HTTP. The [two tests](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/approved-forecast.test.mts) recover a saved result and leave a lost reply unresolved without submitting twice.
+
+For hosted execution, [check the SDK job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#check-the-sdk-job-locally) before deploying. Submitting to a deployed job requires a server key and can use credit.
 
 The SDK has no runtime dependencies. Run `npm test` from the repository root to exercise it against a local HTTP server and synthetic data.
 The first submission loses its reply. Check that the client sends the same key and body on retry and rejects a corrupted download. A second test shows why a single matching run cannot recover a lost receipt. For an interactive example with two browser sessions and persistent receipts, see [Next.js background jobs](https://github.com/primitivesystemsdev/nextjs-background-jobs).

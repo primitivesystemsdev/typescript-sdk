@@ -1,11 +1,13 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-tmp="$(mktemp -d)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/primitive-sdk.XXXXXXXX")"
+tmp="$(CDPATH= cd "$tmp" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
 archive="$(npm pack --silent --ignore-scripts --pack-destination "$tmp")"
 tar -tf "$tmp/$archive" | LC_ALL=C sort > "$tmp/contents"
-printf '%s\n' package/LICENSE package/README.md package/index.d.ts package/index.mjs package/package.json | diff - "$tmp/contents"
+printf '%s\n' package/LICENSE package/README.md package/index.d.ts package/index.mjs package/package.json > "$tmp/expected"
+diff "$tmp/expected" "$tmp/contents"
 mkdir "$tmp/app"
 printf '%s\n' '{"private":true,"type":"commonjs"}' > "$tmp/app/package.json"
 npm install --prefix "$tmp/app" --offline --ignore-scripts --no-audit --no-fund "$tmp/$archive"

@@ -1,0 +1,28 @@
+# Choose where a TypeScript job runs
+
+Start with the app's existing worker if it meets the deadline.
+
+- On **one persistent server**, [save requests in SQLite](examples/forecast/README.md#finish-after-the-app-exits) when the app and a separate worker share the same private, durable disk. A worker thread stops with the app.
+- On **Vercel Functions or another serverless host with temporary disk**, skip the local SQLite generator. Keep requests, owners and run IDs in durable application storage. For a bounded, self-contained calculation, [test the hosted job locally](examples/forecast/README.md#check-the-sdk-job-locally). A hosted Primitive job has no outbound network access. Choose another runtime if the job needs a live database, an external API or native binaries.
+
+## Try the SDK offline
+
+From the checkout root on macOS or Linux with Node 24.24+ on 24.x, run
+`sh examples/check-approval.sh`. No install, API key or server is needed.
+The [two tests](examples/approved-forecast.test.mts) use this SDK with simulated
+HTTP and temporary SQLite. Expect a saved forecast of 199 units and an unresolved
+lost reply with no second submission. To calculate the forecast locally,
+run `node examples/forecast/local.ts`.
+
+## Before any hosted call
+
+With permission to read a project, use the [server SDK](README.md#install-in-an-application)
+with the approved API origin, a read-scoped server key and `retries: 0`.
+Call `await jobs.me()` first. Verify the workspace, project, environment and
+scopes. Keep keys on the server.
+
+Before deploying or running anything, check that the owner has approved the
+version, input and current cost. Save the approved request and key
+before sending. After a [lost reply](README.md#what-can-i-do-after-a-lost-response),
+keep the outcome unresolved until reconciled. Never start a new run to
+look up an old one.
