@@ -70,6 +70,9 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/ty
 
 ### Add the example with shadcn
 
+For Next.js with PostgreSQL, [install the complete example](next.md#add-the-example)
+instead of adding the two handlers separately.
+
 Start with a clean npm project that already uses shadcn and TypeScript, no
 existing Primitive SDK dependency and an unused `examples/primitive-forecast/`
 directory. Use Node 24.24+ on 24.x and npm 11. Review
@@ -106,7 +109,9 @@ connect the handlers.
 
 Already have PostgreSQL? [Use your existing pool](postgres.md) to
 save the approval and receipt across serverless requests. If you plan to
-use shadcn, start with `forecast-postgres` to get both routes and the store.
+use shadcn, `forecast-postgres` gives you both routes and the store.
+`forecast-nextjs` also includes a price check and a read-only view.
+Choose one item.
 
 [Install the server SDK](../../README.md#install-in-an-application) and keep
 these files in the same relative layout. The small
