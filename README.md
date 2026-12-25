@@ -23,6 +23,7 @@ Expect `"p90":199`. The thread stops when the app exits. To keep the request, ch
 
 - **One server with persistent disk** · [Save the forecast in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#finish-after-the-app-exits) and finish it in another process.
 - **Serverless app** · [Return 202 and check the forecast from another device](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/routes.md). Run `sh examples/check-routes.sh` from this checkout on macOS or Linux. Two approvals race, one job starts and the app reads the result after reopening. The tests use simulated HTTP and temporary SQLite.
+- **Next.js App Router** · [Approve a forecast and check it after signing in on another device](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md) with PostgreSQL and Better Auth.
 
 Already using a coding agent or shadcn? [Preview the project skill or add the two forecast routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/routes.md#try-it-in-an-existing-project).
 

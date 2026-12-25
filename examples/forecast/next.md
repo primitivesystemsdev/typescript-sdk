@@ -1,0 +1,138 @@
+# Approve and check a forecast in Next.js
+
+A shop owner sees a quote, approves it once, then closes the tab. On a
+second device the owner signs in and opens the same saved request. In this
+example the app returns the forecast from that run.
+
+Use an existing Next.js 16 App Router app with sign-in and PostgreSQL.
+Finish [the PostgreSQL setup](postgres.md) first. Save its `forecastApp`
+snippet as `examples/primitive-forecast/wire.mts`. The owner must see
+[the saved input, destination and cost](review.md) before approving.
+
+## Connect the server
+
+Copy [forecast-next.mts](../forecast-next.mts) beside `wire.mts`. This adapter
+is separate from the `forecast-postgres` registry item. In `tsconfig.json`,
+enable `noEmit` and `allowImportingTsExtensions` and map `@/*` to the app root.
+
+This `lib/forecast.ts` example uses Better Auth with its existing server
+instance exported from `@/auth`. A signed-in user can approve and read only
+their own requests. Pass that same user ID when saving the proposal. The
+store checks ownership. For team roles, also check current membership and
+permission for the requested ID and action inside `authorize`. Return
+`null` on denial.
+
+```ts
+import { Jobs } from "@primitivesystemsdev/sdk";
+import { Pool } from "pg";
+import { auth } from "@/auth";
+import { forecastApp } from "@/examples/primitive-forecast/wire.mts";
+import type { Authorize } from "@/examples/primitive-forecast/forecast-next.mts";
+
+const pool = new Pool({ max: 2 });
+const baseUrl = process.env.JOBS_ORIGIN!;
+const read = new Jobs({ baseUrl, apiKey: process.env.JOBS_READ_KEY!, retries: 0 });
+const authorize: Authorize = async request => {
+  const session = await auth.api.getSession({
+    headers: request.headers,
+    query: { disableCookieCache: true, disableRefresh: true },
+  });
+  return session?.user.id ?? null;
+};
+
+export const forecastOptions = {
+  app: forecastApp(pool, { baseUrl, apiKey: process.env.JOBS_RUN_KEY! }, read),
+  origin: process.env.APP_ORIGIN!,
+  authorize,
+};
+```
+
+Keep this module on the server. Reuse your app's pool if it has one. The
+example uses the standard `PG*` environment variables. It checks the session
+against the database on every request so a cached cookie can't outlive
+sign-out.
+
+- Set `APP_ORIGIN` to the exact app origin, such as `https://shop.example`.
+  Omit the trailing slash. Use HTTP only on loopback.
+- Set `JOBS_ORIGIN` to the API origin. Use two separate server secrets for
+  the same project and environment. Give `JOBS_READ_KEY` only `read` and
+  `JOBS_RUN_KEY` only `read,run`. Never use a `NEXT_PUBLIC_` prefix.
+- Next.js can load route modules during the build. Supply valid origins
+  there too. Local builds can use dummy key strings. The example makes no
+  calls to the job service during the build.
+
+## Add two routes
+
+Save this as `app/api/forecasts/[id]/approve/route.ts`.
+
+```ts
+import { approveForecastRoute } from "@/examples/primitive-forecast/forecast-next.mts";
+import { forecastOptions } from "@/lib/forecast";
+
+export const runtime = "nodejs";
+export const POST = approveForecastRoute(forecastOptions).POST;
+```
+
+Save this as `app/api/forecasts/[id]/route.ts`.
+
+```ts
+import { forecastStatusRoute } from "@/examples/primitive-forecast/forecast-next.mts";
+import { forecastOptions } from "@/lib/forecast";
+
+export const runtime = "nodejs";
+export const GET = forecastStatusRoute(forecastOptions).GET;
+```
+
+## Approve with one click
+
+Put this in a separate browser file. Pass the UUID saved with the proposal.
+Serve the page and routes from the same origin. Don't add CORS headers.
+
+```ts
+export async function approveForecast(id: string): Promise<string> {
+  try {
+    const response = await fetch(`/api/forecasts/${encodeURIComponent(id)}/approve`, {
+      method: "POST",
+      headers: { "x-forecast-intent": "approve" },
+      redirect: "error",
+    });
+    const { state } = await response.json();
+    return typeof state === "string" ? state : "reply_unknown";
+  } catch {
+    return "reply_unknown";
+  }
+}
+```
+
+The browser adds `Origin`. Send no body. Disable the Approve button, then call
+this once from its click handler. Never call it on page load or retry it.
+
+## Check the saved request
+
+Whatever the POST returns, read `GET /api/forecasts/<id>` next. The owner can
+reopen the same ID later. Repeating the GET never starts a run. Space out reads. Stop on `succeeded`, `failed`, `cancelled`, `timed_out`, `rejected` or `mismatch`.
+
+If the POST reply was lost, `pending_approval` may mean it is still in flight.
+Check again without resending. An unclaimed proposal expires after 15 minutes.
+A 404 can also mean the session or permission changed. Check access and the
+saved record before creating a new proposal.
+
+If the state is `submission_unknown`, the job may have run and used credit.
+Check a few more times, then show it as unresolved and
+[reconcile it](routes.md#before-spending-credit). Never create a replacement
+automatically.
+
+A quote reserves nothing. Price or version can change after the last check.
+Even synthetic input can use credit against a live project.
+
+## Run the wrapper tests
+
+From the SDK checkout, use Node 24.24 on the 24.x line.
+
+```sh
+node --test examples/forecast-next.test.mts
+```
+
+These tests inject a fake app and session check. The
+[offline forecast checks](review.md#try-it-offline) exercise the worker
+logic separately. Neither command submits a hosted job.
