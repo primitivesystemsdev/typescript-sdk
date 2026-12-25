@@ -18,7 +18,7 @@ From the checkout root on macOS or Linux with Node 24.24+ on 24.x, run
 sh examples/check-routes.sh
 ```
 
-The [two tests](../forecast-routes.test.mts) use the SDK from this checkout,
+The [route tests](../forecast-routes.test.mts) use the SDK from this checkout,
 a temporary SQLite file and simulated HTTP. No account, install or credit is
 needed. The [worker calculation](jobs/demand.ts) runs locally.
 
@@ -28,6 +28,9 @@ needed. The [worker calculation](jobs/demand.ts) runs locally.
 - The worker accepts the job but the reply gets lost. A repeat approval
   sends nothing. The owner sees `submission_unknown` even though the
   calculation finished.
+
+The same command checks the [review before approval](review.md). A
+read-only client asks for a quote without sending the forecast input.
 
 ## Try it in an existing project
 
