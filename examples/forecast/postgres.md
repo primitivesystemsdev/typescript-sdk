@@ -58,7 +58,8 @@ project and environment. Never log query parameters or provider keys.
 
 ## Propose, approve, check
 
-1. Call `propose` on the server. It accepts at most 16,384 bytes of input
+1. [Check the version and quote](review.md) with a read-only key, then
+   call `propose` on the server. It accepts at most 16,384 bytes of input
    JSON and saves the normalized request under a fresh UUID. Show the owner
    the saved inputs, target, version, limits and cost for review. No job has
    been submitted. Keep the server configuration private.
