@@ -22,7 +22,7 @@ node examples/forecast/local.ts
 Expect `"p90":199`. The thread stops when the app exits. To keep the request, choose where the worker runs.
 
 - **One server with persistent disk** · [Save the forecast in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#finish-after-the-app-exits) and finish it in another process.
-- **Serverless app** · Keep receipts in durable storage. Run `sh examples/check-approval.sh` from this checkout on macOS or Linux to try the SDK with simulated HTTP. The [two tests](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/approved-forecast.test.mts) recover a saved result and leave a lost reply unresolved without submitting twice.
+- **Serverless app** · [Return 202 and check the forecast from another device](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/routes.md). Run `sh examples/check-routes.sh` from this checkout on macOS or Linux. Two approvals race, one job starts and the app reads the result after reopening. The tests use simulated HTTP and temporary SQLite.
 
 For hosted execution, [check the SDK job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#check-the-sdk-job-locally) before deploying. Submitting to a deployed job requires a server key and can use credit.
 

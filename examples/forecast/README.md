@@ -132,6 +132,10 @@ npm install --ignore-scripts --save-dev --save-exact esbuild@0.28.2
 
 ## Check approval and read the saved result
 
+Building a serverless app? [Try the two TypeScript routes](routes.md) to
+return 202 after saving a receipt and check the result from another device.
+The smaller example below covers one approval at a time.
+
 To try the SDK in this checkout on macOS or Linux, run the following from
 `examples/forecast`. The [runner](../check-approval.sh) copies the SDK and
 test into a temporary app. The tests simulate HTTP and use SQLite only for
