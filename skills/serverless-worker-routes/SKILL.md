@@ -1,6 +1,6 @@
 ---
 name: serverless-worker-routes
-description: Build an approval POST and a status GET for a TypeScript background worker. Use when a serverless route needs to return HTTP 202, let the owner check a result from another device and handle duplicate approvals or a lost receipt.
+description: Add the first long-running job to a serverless TypeScript app with an approval POST and a status GET. Use when work outlasts a request and needs saved approval, cost review, duplicate protection or recovery from a lost reply.
 license: MIT
 ---
 
@@ -17,45 +17,54 @@ For a new worker, find the slow calculation. Check the measured duration, deadli
 Keep fast work in the request. For longer work, use the first option that fits.
 
 1. **Existing worker.** Use it if it meets the deadline.
-2. **One persistent server.** [Save requests in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/blob/a77904ff9384ccffca8ff2507115093c26dc7efb/examples/forecast/README.md#finish-after-the-app-exits) on private, durable disk and run a separate worker process. A worker thread stops with the app and loses unfinished work.
+2. **One persistent server.** [Save requests in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/examples/forecast/README.md#finish-after-the-app-exits) on private, durable disk and run a separate worker process. A worker thread stops with the app and loses unfinished work.
 3. **Serverless, temporary disk, no worker.** Consider a hosted Primitive job for a bounded, pure TypeScript calculation with small JSON input. It has no outbound network access. Choose another runtime for live databases, external APIs or native binaries.
 
-For options 1 and 2, build and test there. The steps below cover option 3.
+The steps below cover only option 3.
 
-## 3. Try the routes locally
+## 3. Run the fixture
 
-On macOS or Linux, use Git and Node 24.24+ on 24.x. Only the checkout needs network access. The test needs no account, dependency install or key.
+On macOS or Linux, use Git and Node 24.24+ on 24.x. Only the checkout needs network access. The tests need no account, dependency install or key.
 
 ```sh
 scratch=$(mktemp -d) && cd "$scratch" &&
 git clone --no-checkout https://github.com/primitivesystemsdev/typescript-sdk.git sdk &&
 cd sdk &&
-git checkout --detach a77904ff9384ccffca8ff2507115093c26dc7efb
+git checkout --detach b3125d0fc265bedc73e6897cf8a927a416913ab2
 ```
 
-Review `examples/check-routes.sh`, `examples/forecast-routes.test.mts`, the two handlers below and `examples/forecast/jobs/demand.ts`. Then run this from the checkout root.
+Review `examples/check-routes.sh`, the tests it runs, both handlers and `examples/forecast/jobs/demand.ts`. Then run this from the checkout root.
 
 ```sh
 sh examples/check-routes.sh
 ```
 
-Expect two passing tests. Simultaneous approvals create one run. After reopening, the owner reads 199 units. A lost reply stays `submission_unknown` with no second send. The calculation runs locally with simulated HTTP.
+Expect 19 passing tests. Simultaneous approvals create one run. After reopening, the owner reads 199 units and another owner gets a 404. A lost reply stays `submission_unknown` with no second send. A quote over budget stops the review. HTTP is simulated.
 
-## 4. Adapt the two routes
+## 4. Save requests in the app
 
-Follow the [pinned route guide](https://github.com/primitivesystemsdev/typescript-sdk/blob/a77904ff9384ccffca8ff2507115093c26dc7efb/examples/forecast/routes.md). Keep its relative file layout. Check existing dependencies and the lockfile before adding `@primitivesystemsdev/sdk@0.2.3`.
+**Next.js 16 App Router.** For a clean npm app with shadcn, React 19, sign-in and PostgreSQL, [review the complete example](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/examples/forecast/next.md#add-the-example). In a project without the Primitive SDK or forecast files, use shadcn 4.24.1 to add `primitivesystemsdev/typescript-sdk/forecast-nextjs#b3125d0fc265bedc73e6897cf8a927a416913ab2` with `--dry-run` first. Check for 18 files under `examples/primitive-forecast/`, one SDK dependency and no conflicts. With permission to add those files, install the same item. Run `node --test examples/primitive-forecast/*.test.mts` and expect 34 passing tests. [Connect the session and routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/examples/forecast/next.md#connect-the-server) and [keep the result view read-only](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/examples/forecast/next.md#reopen-the-forecast-in-react). Skip the other installs and use the included review helper.
 
-- `POST /forecasts/:id/approve` calls `submitForecast` in `examples/forecast-submit.mts`. Return 202 only after the matching receipt is saved.
-- `GET /forecasts/:id` calls `readForecast` in `examples/forecast-status.mts`. Read once, verify the job, version, completion and output before showing the result.
+**Other TypeScript apps.** In a clean npm project with shadcn and no Primitive SDK, follow the [shadcn setup](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/examples/forecast/routes.md#add-the-example-with-shadcn). Use `primitivesystemsdev/typescript-sdk/forecast-postgres#b3125d0fc265bedc73e6897cf8a927a416913ab2` in both commands. Expect nine files and one dependency. Compare the pinned route files with the checkout before using them.
 
-Use a server-issued, unique request ID. Bind the approved input, target and estimate to that ID. Implement `pending`, `claim`, `record` and `find` in the app's durable database. `claim` must atomically commit `submission_unknown` before sending. Take the owner from the session, protect the POST against cross-site requests and keep keys on the server.
+Otherwise, check dependencies and the lockfile, add `@primitivesystemsdev/sdk@0.2.3` and copy the `forecast-routes` and `forecast-postgres` files to their `registry.json` targets.
 
-Replace the sample calculation, parser, job name, limits and output checks together. Compare local results with the original route. Repeat the two tests in the app and confirm another owner sees a 404 before any service call.
+Follow the [PostgreSQL store](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/examples/forecast/postgres.md) to review and apply the SQL in an empty, disposable database, run its two-connection check and save the `forecastApp` adapter. For another durable database, implement `pending`, `claim`, `record` and `find` to the same rules. `claim` must atomically recheck approval and commit `submission_unknown` before sending.
 
-## 5. Keep hosted calls separate
+## 5. Review, approve and read
 
-Confirm permission before any hosted call. Start with `jobs.me()` and confirm workspace, project, environment and scopes. Use server keys with `read` for status and `read,run` for submission. Set `retries: 0`. Deployment and submission each need the owner's approval of the version, input, destination, limits and current cost. Version and price can change after the checks. Stop if either must be fixed.
+If missing, copy `examples/forecast-proposal.mts` beside `forecast-submit.mts` and add the helper from the [cost review](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/examples/forecast/review.md). Take the owner from the session and check permission on every request.
 
-Never resubmit automatically. A new run needs a separate decision and can cost credit.
+1. `createForecastReview` saves a proposal under a server-issued ID. Show its destination, version, escaped input, limits, cost and maximum credit.
+2. After confirmation, `POST /forecasts/:id/approve` calls `approve(owner, id)`. Block cross-site requests. In the Next.js app the path starts with `/api`. A 202 means the receipt is saved. The job can still be running.
+3. In a fresh request, `GET /forecasts/:id` calls `status(owner, id)`. Add the same `/api` prefix in Next.js. Back off while it runs and stop on a terminal state. Show `p90` only on `succeeded`.
 
-To back out, stop new submissions. Keep the read route and existing receipts until all requests are accounted for. Restore the earlier path for new work only if it can still meet the deadline.
+Check the same ID by GET even if the POST reply was lost. A `pending_approval` may still be in flight. Recheck and wait for expiry before a new review. Leave `submission_unknown` unresolved until a trusted receipt settles it. Never resubmit automatically. A new run needs a separate decision and can cost credit.
+
+Run the included route tests before adapting the example. Then replace the sample calculation, parser, job name, limits, output checks and tests together. Compare local results with the original route and confirm another owner gets a 404 before any service call.
+
+## 6. Keep hosted calls separate
+
+A live review needs a deployed version. Confirm permission before any hosted call, including a quote. Start with `jobs.me()` and confirm workspace, project, environment and scopes. Use server keys with `read` for quotes and status and `read,run` for submission. Set `retries: 0`. Deployment and submission each need the owner's approval of the version, input, destination, limits and current cost. Version and price can change after the checks. Stop if either must be fixed.
+
+To back out, stop new submissions. Keep the read route and receipts until all requests are accounted for. Restore the earlier path for new work only if it can still meet the deadline.

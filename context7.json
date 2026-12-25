@@ -1,0 +1,9 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Primitive TypeScript SDK",
+  "description": "Submit bounded TypeScript jobs from Node.js and recover saved results. Includes Next.js approval and status routes, PostgreSQL receipts, cost review and offline tests.",
+  "folders": [
+    "examples/forecast",
+    "skills/serverless-worker-routes"
+  ]
+}
