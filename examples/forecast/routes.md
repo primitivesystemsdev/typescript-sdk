@@ -98,6 +98,10 @@ connect the handlers.
 
 ## Wire up two routes
 
+Already have PostgreSQL? [Use your existing pool](postgres.md) to
+save the approval and receipt across serverless requests. If you plan to
+use shadcn, start with `forecast-postgres` to get both routes and the store.
+
 [Install the server SDK](../../README.md#install-in-an-application) and keep
 these files in the same relative layout. The small
 [jobs package file](jobs/package.json) lets Node load `demand.ts` as an ES
