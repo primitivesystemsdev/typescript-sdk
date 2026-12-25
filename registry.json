@@ -67,6 +67,33 @@
         }
       ],
       "docs": "Run node --test examples/primitive-forecast/forecast-routes.test.mts with Node 24.24+ on 24.x. The tests need no account and make no network calls."
+    },
+    {
+      "name": "forecast-postgres",
+      "type": "registry:item",
+      "title": "Save serverless worker approvals in PostgreSQL",
+      "description": "Keep the forecast request and receipt across app restarts. Includes the two TypeScript routes, an optional SQL schema and a two-connection check. The installer leaves your database alone.",
+      "registryDependencies": [
+        "primitivesystemsdev/typescript-sdk/forecast-routes#2b1933458ac40e3750d87dd0819f5f642928a744"
+      ],
+      "files": [
+        {
+          "path": "examples/forecast-store.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-store.mts"
+        },
+        {
+          "path": "examples/forecast-store.sql",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-store.sql"
+        },
+        {
+          "path": "examples/forecast-store-check.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-store-check.mts"
+        }
+      ],
+      "docs": "Run node --test examples/primitive-forecast/forecast-routes.test.mts to try the routes locally. Review forecast-store.sql before using a separate disposable PostgreSQL database. No schema is applied by this install."
     }
   ]
 }
