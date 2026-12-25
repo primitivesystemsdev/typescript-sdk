@@ -31,16 +31,70 @@ needed. The [worker calculation](jobs/demand.ts) runs locally.
 
 ## Try it in an existing project
 
-- **Using a coding agent?** [Review the project skill](../../skills/serverless-worker-routes/SKILL.md).
-  It covers the runtime decision, the offline test and the two routes.
-- **Already using shadcn?** Review `forecast-routes` in the
-  [GitHub registry](../../registry.json). It copies the handlers, calculation,
-  module settings, tests and license into `examples/primitive-forecast/`
-  and adds `@primitivesystemsdev/sdk@0.2.3`. Start with a clean TypeScript
-  project, no existing SDK dependency and an unused destination. Pin the
-  [GitHub item](https://ui.shadcn.com/docs/registry/github) to the full
-  commit you reviewed. Inspect the manifest and lockfile changes before
-  running `node --test examples/primitive-forecast/forecast-routes.test.mts`.
+The [project skill](https://github.com/primitivesystemsdev/typescript-sdk/blob/2b1933458ac40e3750d87dd0819f5f642928a744/skills/serverless-worker-routes/SKILL.md)
+gives your coding agent the steps. The [shadcn item](https://github.com/primitivesystemsdev/typescript-sdk/blob/2b1933458ac40e3750d87dd0819f5f642928a744/registry.json)
+copies working TypeScript files into your app. You can use either on its own.
+
+### Ask a coding agent to try the routes
+
+> The app times out while preparing a forecast. Can it save one approved
+> request and let the owner check the result later? Show me which work
+> could leave the request. Test a double click and a lost reply locally.
+> Leave my existing worker and hosted services alone.
+
+To add the skill, use a trusted Git project and check for an existing
+`serverless-worker-routes` first. With GitHub CLI 2.94.0, preview it before
+installing. Replace `codex` with `claude-code` for Claude Code.
+
+```sh
+gh skill preview primitivesystemsdev/typescript-sdk skills/serverless-worker-routes@2b1933458ac40e3750d87dd0819f5f642928a744
+```
+
+```sh
+gh skill install primitivesystemsdev/typescript-sdk skills/serverless-worker-routes --pin 2b1933458ac40e3750d87dd0819f5f642928a744 --scope project --agent codex
+```
+
+If you use the Skills CLI instead, review [skills 1.12.2](https://www.npmjs.com/package/skills/v/1.12.2).
+Choose Project and decline additional skills. This copies the guide and
+records the version in `skills-lock.json`.
+
+```sh
+npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/typescript-sdk@2b1933458ac40e3750d87dd0819f5f642928a744 --skill serverless-worker-routes --agent codex --copy --no-telemetry
+```
+
+### Add the example with shadcn
+
+Start with a clean npm project that already uses shadcn and TypeScript, no
+existing Primitive SDK dependency and an unused `examples/primitive-forecast/`
+directory. Use Node 24.24+ on 24.x and npm 11. Review
+[shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) and preview
+the changes first.
+
+```sh
+npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#2b1933458ac40e3750d87dd0819f5f642928a744' --dry-run
+```
+
+Expect six new files and one dependency. If you use the shadcn MCP server,
+you can also search for “background worker” with `search_items_in_registries`.
+Pass `registries: ["primitivesystemsdev/typescript-sdk#2b1933458ac40e3750d87dd0819f5f642928a744"]`.
+A new project won’t search this registry by default.
+
+To install the two handlers, calculation, module settings, tests and license,
+run
+
+```sh
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#2b1933458ac40e3750d87dd0819f5f642928a744' --yes
+```
+
+Check that the manifest and lockfile added `@primitivesystemsdev/sdk@0.2.3`.
+Review the files, then run the local tests.
+
+```sh
+node --test examples/primitive-forecast/forecast-routes.test.mts
+```
+
+The tests simulate the service. Nothing is mounted in your app until you
+connect the handlers.
 
 ## Wire up two routes
 
