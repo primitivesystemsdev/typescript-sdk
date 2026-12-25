@@ -94,6 +94,63 @@
         }
       ],
       "docs": "Run node --test examples/primitive-forecast/forecast-routes.test.mts to try the routes locally. Review forecast-store.sql before using a separate disposable PostgreSQL database. No schema is applied by this install."
+    },
+    {
+      "name": "forecast-nextjs",
+      "type": "registry:item",
+      "title": "Approve and check a background forecast in Next.js",
+      "description": "Add forecast approval to a Next.js 16 app with sign-in and PostgreSQL. Includes the approval and status adapters, a price review helper, a React result view and an offline test. You connect the routes, session check and database.",
+      "registryDependencies": [
+        "primitivesystemsdev/typescript-sdk/forecast-postgres#02eaad1860cb02c4c36ae9aa2d4f7da8bdec3226"
+      ],
+      "files": [
+        {
+          "path": "examples/forecast-next.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-next.mts"
+        },
+        {
+          "path": "examples/forecast-wire.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/wire.mts"
+        },
+        {
+          "path": "examples/forecast-proposal.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-proposal.mts"
+        },
+        {
+          "path": "examples/forecast-review.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-review.mts"
+        },
+        {
+          "path": "examples/forecast-watch.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-watch.mts"
+        },
+        {
+          "path": "examples/forecast-result.tsx",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-result.tsx"
+        },
+        {
+          "path": "examples/forecast-watch.test.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-watch.test.mts"
+        },
+        {
+          "path": "examples/forecast-next.test.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-next.test.mts"
+        },
+        {
+          "path": "examples/forecast-proposal.test.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-proposal.test.mts"
+        }
+      ],
+      "docs": "Run node --test examples/primitive-forecast/*.test.mts on Node 24.24 (24.x) to check the routes and status client offline. For an existing Next.js 16 app with React 19 and PostgreSQL, follow https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md to connect the pool and session. Review the SQL separately. This item leaves your app routes, schema and keys alone."
     }
   ]
 }

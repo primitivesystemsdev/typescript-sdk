@@ -15,11 +15,13 @@ version or a quote over budget stops the review. No database or account is neede
 
 ## Add the review to your app
 
-If you installed `forecast-postgres`, copy one more file from this checkout.
+The `forecast-nextjs` item includes both files below. If you installed
+`forecast-postgres`, add them from the same SDK checkout.
 Review [forecast-proposal.mts](../forecast-proposal.mts) and save it beside
 `forecast-submit.mts` in `examples/primitive-forecast/`. Use SDK 0.2.3.
 
-Save this function in the same folder as `forecast-review.mts`.
+[forecast-review.mts](../forecast-review.mts) goes in that same folder.
+Here's the function it provides.
 
 ```ts
 import type { Jobs } from "@primitivesystemsdev/sdk";

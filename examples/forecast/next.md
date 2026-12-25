@@ -5,15 +5,37 @@ second device the owner signs in and opens the same saved request. In this
 example the app returns the forecast from that run.
 
 Use an existing Next.js 16 App Router app with sign-in and PostgreSQL.
-Finish [the PostgreSQL setup](postgres.md) first. Save its `forecastApp`
-snippet as `examples/primitive-forecast/wire.mts`. The owner must see
-[the saved input, destination and cost](review.md) before approving.
+The owner must see [the saved input, destination and cost](review.md)
+before approving. The browser only needs your app's request ID.
+
+## Add the example
+
+The [shadcn registry](../../registry.json) offers `forecast-nextjs` for
+a project that hasn't installed any forecast files yet. Review the item,
+its two pinned dependencies and your package changes before installing.
+The files go in `examples/primitive-forecast/` and the SDK version is
+`0.2.3`. The item leaves your app routes and database alone.
+
+From that project root, run these checks with Node 24.24 on the 24.x line.
+They use temporary storage and simulated replies.
+
+```sh
+node --test examples/primitive-forecast/*.test.mts
+```
+
+Expect 34 passing tests. Then [create the table](postgres.md#create-the-table)
+in a disposable database and try the connection there. The example uses
+`pg` and `@types/pg` 8.23.1. Install them if your project needs them.
+
+If you already have the [PostgreSQL example](postgres.md), keep those files.
+Copy [forecast-wire.mts](../forecast-wire.mts) as `wire.mts` and
+[forecast-next.mts](../forecast-next.mts) beside `forecast-store.mts`.
+For the cost step, use the [review helper](review.md#add-the-review-to-your-app).
+Review any differences with files you've changed locally.
 
 ## Connect the server
 
-Copy [forecast-next.mts](../forecast-next.mts) beside `wire.mts`. This adapter
-is separate from the `forecast-postgres` registry item. In `tsconfig.json`,
-enable `noEmit` and `allowImportingTsExtensions` and map `@/*` to the app root.
+In `tsconfig.json`, enable `noEmit` and `allowImportingTsExtensions` and map `@/*` to the app root.
 
 This `lib/forecast.ts` example uses Better Auth with its existing server
 instance exported from `@/auth`. A signed-in user can approve and read only
@@ -128,7 +150,8 @@ Even synthetic input can use credit against a live project.
 
 ## Reopen the forecast in React
 
-If you already have a result page, keep it. To add a read-only view, copy
+If you already have a result page, keep it. The `forecast-nextjs` item
+includes a read-only view. For a manual install, copy
 [forecast-watch.mts](../forecast-watch.mts) and
 [forecast-result.tsx](../forecast-result.tsx) into
 `examples/primitive-forecast/`. The component uses React 19. It has no

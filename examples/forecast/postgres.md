@@ -4,7 +4,11 @@ Save a proposal, show it to its owner and submit it only after approval.
 A later request can read its status independently. Set up the
 [two routes](routes.md) with the offline test first.
 
-**Using shadcn?** If you're starting in a clean project, review
+**Using Next.js?** The [Next.js item](next.md#add-the-example) includes
+the routes, store and `wire.mts`. Install just that item, then create the
+table below.
+
+**Using shadcn without Next.js?** If you're starting in a clean project, review
 `forecast-postgres` in the [registry](../../registry.json) and pin it to the
 commit you checked. It includes `forecast-routes` plus three store files.
 The install copies the SQL without applying it. If you already installed
@@ -22,7 +26,8 @@ policies. Keep the schema private and out of every generated REST API.
 ## Connect the handlers
 
 This example uses `pg` and `@types/pg` 8.23.1. Use your existing server
-pool. Save this as an `.mts` file beside [forecast-store.mts](../forecast-store.mts).
+pool. This is [forecast-wire.mts](../forecast-wire.mts). In a manual
+install save it as `wire.mts` beside [forecast-store.mts](../forecast-store.mts).
 
 ```ts
 import type { Jobs } from "@primitivesystemsdev/sdk";
