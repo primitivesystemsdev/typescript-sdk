@@ -8,7 +8,7 @@
       "type": "registry:item",
       "title": "Recover a private CSV after a lost response",
       "description": "Submit a saved request with the Primitive SDK and verify the returned file. Includes a Node.js test with a local HTTP server and temporary SQLite storage.",
-      "dependencies": ["@primitivesystemsdev/sdk@0.2.0"],
+      "dependencies": ["@primitivesystemsdev/sdk@0.2.3"],
       "files": [
         {
           "path": "examples/report-file.mjs",
@@ -98,7 +98,7 @@
     {
       "name": "forecast-nextjs",
       "type": "registry:item",
-      "title": "Approve and check a background forecast in Next.js",
+      "title": "Connect a Next.js app to a background worker for forecasts",
       "description": "Add forecast approval to a Next.js 16 app with sign-in and PostgreSQL. Includes the approval and status adapters, a price review helper, a React result view and an offline test. You connect the routes, session check and database.",
       "registryDependencies": [
         "primitivesystemsdev/typescript-sdk/forecast-postgres#02eaad1860cb02c4c36ae9aa2d4f7da8bdec3226"
