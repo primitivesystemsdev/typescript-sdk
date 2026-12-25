@@ -38,10 +38,10 @@ The first submission loses its reply. Check that the client sends the same key a
 
 What happens if the worker accepts a report and the app never gets the run ID? Try this in a standalone npm project on macOS or Linux with Node 24.20+ on the 24.x line, npm 11 and Git. You can use a plain Node project without React, a shadcn configuration or a Primitive account.
 
-Review the [GitHub registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/registry.json), [server helpers](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) and [test](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-recovery.test.mjs) first. Start with a clean working tree, no existing Primitive dependency and an unused `examples/primitive-report/` path. The command installs SDK 0.2.0, updates the npm manifest and lockfile and copies the two files and MIT license.
+Review the [GitHub registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/registry.json), [server helpers](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) and [test](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-recovery.test.mjs) first. Start with a clean working tree, no existing Primitive dependency and an unused `examples/primitive-report/` path. The command installs SDK 0.2.3, updates the npm manifest and lockfile and copies the two files and MIT license.
 
 ```sh
-npm_config_ignore_scripts=true npm_config_save_exact=true npx --yes shadcn@4.24.1 add primitivesystemsdev/typescript-sdk/report-recovery --yes &&
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/typescript-sdk/report-recovery --yes &&
 node --test examples/primitive-report/report-recovery.test.mjs
 ```
 
@@ -50,6 +50,30 @@ The [shadcn CLI](https://ui.shadcn.com/docs/registry/github) reads the default b
 The first app process loses the reply. The second reuses the saved input and key to recover the HTTP 202 receipt. A third reads the saved ID without submitting again. The test denies a second owner, selects the CSV after an unrelated file and rejects changed bytes of the same length.
 
 Use `submitReport` and `readReport` from `examples/primitive-report/report-file.mjs` on your server. Supply your own authorization and durable request storage. The test allows a new execution if the first request never arrived. [Check that recovery is still authorized](#what-can-i-do-after-a-lost-response) before repeating a real submission.
+
+### Build the shadcn registry offline
+
+From a reviewed checkout with Node 24.24+ on the 24.x line, run the tests
+and build into an empty directory outside the repository.
+
+```sh
+node --test scripts/build-registry.test.mjs &&
+  out=$(mktemp -d) &&
+  node scripts/build-registry.mjs "$out" &&
+  printf 'Registry files in %s\n' "$out"
+```
+
+The build copies `registry.json` unchanged. The four sibling JSON files
+include the source for `report-recovery`, `forecast-routes`,
+`forecast-postgres` and `forecast-nextjs`. Compare `SHA256SUMS` between
+builds. If you host these files, serve them together in the same directory.
+Installing an item needs npm access. The PostgreSQL and Next.js items also
+use pinned dependencies from GitHub.
+
+The builder reads the files listed in `scripts/registry-sources.sha256`.
+After an intentional change, review the changed bytes and update the
+matching SHA-256 line. Check the file counts, targets and dependencies in
+`scripts/build-registry.mjs` when changing the registry layout.
 
 ## Install in an application
 
