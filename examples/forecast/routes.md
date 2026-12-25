@@ -10,6 +10,9 @@ disk and no worker, this example separates two short server routes from a
 bounded calculation. The app owns the database. The job gets a small JSON
 input and has no outbound network access.
 
+Already using Next.js with PostgreSQL? [Connect the two App Router handlers](next.md)
+to check a fresh session on every request.
+
 ## Run it offline
 
 From the checkout root on macOS or Linux with Node 24.24+ on 24.x, run
