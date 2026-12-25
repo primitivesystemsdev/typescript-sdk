@@ -89,6 +89,7 @@ Pass `registries: ["primitivesystemsdev/typescript-sdk#b3125d0fc265bedc73e6897cf
 The query `background worker` finds the two routes. Search for `forecast`
 to compare all three items, including the PostgreSQL and Next.js versions.
 A new project won’t search this registry by default.
+[Set up a project alias](shadcn.md) to compare the three forecasts with MCP.
 
 To install the two handlers, calculation, module settings, tests and license,
 run
