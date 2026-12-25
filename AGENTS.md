@@ -14,6 +14,14 @@ HTTP and temporary SQLite. Expect a saved forecast of 199 units and an unresolve
 lost reply with no second submission. To calculate the forecast locally,
 run `node examples/forecast/local.ts`.
 
+## Return a receipt from a serverless route
+
+For an approval POST and a status GET, see the [two routes](examples/forecast/routes.md).
+Run `sh examples/check-routes.sh` from this checkout. Simultaneous approvals
+create one run. A separate read returns 199 units after the app reopens.
+The second test loses the receipt and leaves the request unresolved.
+Both use simulated HTTP and temporary SQLite.
+
 ## Before any hosted call
 
 With permission to read a project, use the [server SDK](README.md#install-in-an-application)
