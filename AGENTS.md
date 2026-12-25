@@ -22,6 +22,12 @@ create one run. A separate read returns 199 units after the app reopens.
 The second test loses the receipt and leaves the request unresolved.
 Both use simulated HTTP and temporary SQLite.
 
+Already using Next.js with a PostgreSQL database and sign-in? [Connect
+the App Router routes](examples/forecast/next.md) and [reopen a saved
+request in React](examples/forecast/next.md#reopen-the-forecast-in-react).
+Keep the browser on status reads until the owner explicitly approves.
+Use a new display key on every login and clear it on sign-out.
+
 ## Before any hosted call
 
 With permission to read a project, use the [server SDK](README.md#install-in-an-application)

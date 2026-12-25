@@ -110,7 +110,8 @@ this once from its click handler. Never call it on page load or retry it.
 ## Check the saved request
 
 Whatever the POST returns, read `GET /api/forecasts/<id>` next. The owner can
-reopen the same ID later. Repeating the GET never starts a run. Space out reads. Stop on `succeeded`, `failed`, `cancelled`, `timed_out`, `rejected` or `mismatch`.
+reopen the same ID later. Repeating the GET never starts a run. Space out
+reads. Stop on `succeeded`, `failed`, `cancelled`, `timed_out`, `rejected` or `mismatch`.
 
 If the POST reply was lost, `pending_approval` may mean it is still in flight.
 Check again without resending. An unclaimed proposal expires after 15 minutes.
@@ -125,14 +126,51 @@ automatically.
 A quote reserves nothing. Price or version can change after the last check.
 Even synthetic input can use credit against a live project.
 
+## Reopen the forecast in React
+
+If you already have a result page, keep it. To add a read-only view, copy
+[forecast-watch.mts](../forecast-watch.mts) and
+[forecast-result.tsx](../forecast-result.tsx) into
+`examples/primitive-forecast/`. The component uses React 19. It has no
+access to the server keys and never submits work.
+
+```tsx
+import { ForecastResult } from "@/examples/primitive-forecast/forecast-result";
+
+export function SavedForecast({ id, viewKey }: {
+  id: string;
+  viewKey: string | null;
+}) {
+  if (!viewKey) return <p>Sign in to check this forecast.</p>;
+  return <ForecastResult id={id} viewKey={viewKey} />;
+}
+```
+
+Pass the saved request UUID as `id`. Use a fresh, opaque display key for
+each login or account switch. A random UUID works. Keep it stable while
+the same account is active. Clear it on sign-out, during transitions or
+when access changes. Never pass a token or session cookie. The key clears
+old results from the view. The server still checks permission for each GET.
+
+The first check starts on mount. Later checks back off to about one every
+15 seconds. The helper makes at most 40 reads and stops after five minutes
+or sooner on a final response. Closing the view stops polling. The worker
+can finish while you're away. **Check again** only reads the original
+request.
+
+You can also use `watchForecast(id, { signal })` directly in a browser.
+It resolves to the latest known state, including `succeeded` with `p90`.
+If you abort, it rejects with the signal's reason. Treat `not_found` as a
+reason to check access before displaying or replacing anything.
+
 ## Run the wrapper tests
 
 From the SDK checkout, use Node 24.24 on the 24.x line.
 
 ```sh
-node --test examples/forecast-next.test.mts
+node --test examples/forecast-next.test.mts examples/forecast-watch.test.mts
 ```
 
-These tests inject a fake app and session check. The
+These tests inject an app, a session check and a simulated clock. The
 [offline forecast checks](review.md#try-it-offline) exercise the worker
 logic separately. Neither command submits a hosted job.
