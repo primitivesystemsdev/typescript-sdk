@@ -1,0 +1,4 @@
+interface:
+  display_name: "Serverless Worker Routes"
+  short_description: "Build approval and status routes for a worker"
+  default_prompt: "Use $serverless-worker-routes to add approval and status routes for my TypeScript worker. Test recovery locally before any hosted calls."

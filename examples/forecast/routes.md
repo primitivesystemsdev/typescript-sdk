@@ -29,6 +29,19 @@ needed. The [worker calculation](jobs/demand.ts) runs locally.
   sends nothing. The owner sees `submission_unknown` even though the
   calculation finished.
 
+## Try it in an existing project
+
+- **Using a coding agent?** [Review the project skill](../../skills/serverless-worker-routes/SKILL.md).
+  It covers the runtime decision, the offline test and the two routes.
+- **Already using shadcn?** Review `forecast-routes` in the
+  [GitHub registry](../../registry.json). It copies the handlers, calculation,
+  module settings, tests and license into `examples/primitive-forecast/`
+  and adds `@primitivesystemsdev/sdk@0.2.3`. Start with a clean TypeScript
+  project, no existing SDK dependency and an unused destination. Pin the
+  [GitHub item](https://ui.shadcn.com/docs/registry/github) to the full
+  commit you reviewed. Inspect the manifest and lockfile changes before
+  running `node --test examples/primitive-forecast/forecast-routes.test.mts`.
+
 ## Wire up two routes
 
 [Install the server SDK](../../README.md#install-in-an-application) and keep

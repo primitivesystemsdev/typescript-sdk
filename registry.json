@@ -27,6 +27,46 @@
         }
       ],
       "docs": "Run node --test examples/primitive-report/report-recovery.test.mjs with Node 24.20+ on the 24.x line. This test uses only synthetic data on loopback."
+    },
+    {
+      "name": "forecast-routes",
+      "type": "registry:item",
+      "title": "Run a TypeScript background worker from a serverless app",
+      "description": "Approve a demand forecast and check its result later with the Primitive SDK. Try simultaneous approvals and a lost receipt locally with simulated HTTP and SQLite.",
+      "dependencies": ["@primitivesystemsdev/sdk@0.2.3"],
+      "files": [
+        {
+          "path": "examples/forecast-submit.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-submit.mts"
+        },
+        {
+          "path": "examples/forecast-status.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-status.mts"
+        },
+        {
+          "path": "examples/forecast/jobs/demand.ts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast/jobs/demand.ts"
+        },
+        {
+          "path": "examples/forecast/jobs/package.json",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast/jobs/package.json"
+        },
+        {
+          "path": "examples/forecast-routes.test.mts",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/forecast-routes.test.mts"
+        },
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/examples/primitive-forecast/LICENSE"
+        }
+      ],
+      "docs": "Run node --test examples/primitive-forecast/forecast-routes.test.mts with Node 24.24+ on 24.x. The tests need no account and make no network calls."
     }
   ]
 }
