@@ -33,8 +33,10 @@ cost more than a small forecast. A process exit loses the work.
 
 ## Try a CSV of weekly totals
 
-[Run the sample in your browser](https://primitive-stockroom.vercel.app/) or
-use your own weekly totals locally. The browser uses synthetic sales only.
+[Try the weekly planner](https://primitive-stockroom.vercel.app/weekly/) with
+the sample or your own totals. That page runs the calculation in your tab.
+The CSV stays on your device. As a check, try four weeks with 180 units
+available. A target of 199 leaves a gap of 19.
 
 In this folder, with Node 24.24+ on 24.x, run the [sample CSV](weeks.csv).
 No packages, account or network connection are needed.
@@ -51,13 +53,16 @@ to the same worker thread as `node local.ts`.
 
 Replace `weeks.csv` in the command with a path to a private file outside
 this checkout. Use the exact header `week,units`. Include 4–520 completed
-weeks, oldest first, with consecutive Mondays and whole counts from 0 to
-1,000,000. Use UTF-8 without spaces, quotes or blank rows. Write `0` only
-for a known zero. A missing week stops the calculation.
+weeks, oldest first, with consecutive Mondays in years 0001–9999
+and whole counts from 0 to 1,000,000. Use UTF-8 without spaces, quotes or
+blank rows. Write `0` only for a known zero. A missing week stops the calculation.
 
 To inspect the job input, omit `--forecast`. This prints the counts,
 horizon, trials and seed to your terminal. Dates stay out of the job.
 Keep the file and output private. Nothing is uploaded.
+
+To accept a CSV in an existing server app, [review the weekly totals](review.md#review-a-weekly-csv).
+The owner sees the counts and price before approving a hosted run.
 
 ### Save one request outside the checkout
 

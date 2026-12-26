@@ -21,7 +21,7 @@ cd typescript-sdk
 node examples/forecast/local.ts
 ```
 
-Expect `"p90":199`. [Try the same forecast in your browser](https://primitive-stockroom.vercel.app/) or [run a CSV of weekly totals locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
+Expect `"p90":199`. [Try the same forecast with your own weekly totals in the browser](https://primitive-stockroom.vercel.app/weekly/) or [run a CSV locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
 
 The thread stops when the app exits. To keep the request, choose where the worker runs.
 
