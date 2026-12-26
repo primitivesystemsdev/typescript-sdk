@@ -1,0 +1,149 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Forecast approval and status",
+    "version": "1.0.0",
+    "description": "Approve a saved proposal its owner has already reviewed, then check it with the same request ID. Opening or importing this file sends nothing.\n\n**Cost.** An approved request can use credit, even when the app runs on localhost, if its server keys belong to a live project. The quote reserves nothing, and the price can change after the last check. Turn off automatic retries in your client.\n\n**Session.** Both routes use your app's own sign-in, so this file defines no login endpoint, cookie or token. Sign in to the app in a browser and send requests from a page on the same origin, such as an API client your app serves in development. The browser attaches the session to both requests and adds `Origin` to the POST. The routes grant no CORS access, so a client page on another host or port can't approve or read replies. A client without a session gets 404 once the approval headers pass. Leave HttpOnly cookies in the browser.\n\n**Replies.** Read the HTTP status and `state` together. `state` is the app's label: a 200 can carry `failed` or `submission_unknown`. A timeout or dropped connection has no `state` and doesn't show whether an approval ran. Labels such as `reply_unknown` and `denied` are made by the browser helpers and never sent by these routes. Your middleware or Next.js can also answer first with a redirect or error not listed here."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Serve this contract and the two routes on the same app origin. Match APP_ORIGIN exactly."
+    }
+  ],
+  "paths": {
+    "/api/forecasts/{id}/approve": {
+      "post": {
+        "operationId": "approveForecast",
+        "summary": "Approve the reviewed cost and submit the job",
+        "description": "**This can spend credit.** Send it once, only after the owner has reviewed the saved input, destination and cost. Send no body. The server requires the exact app Origin on the wire. The browser supplies it automatically on a same-origin POST. Never retry it, including after a timeout or 5xx. Whatever happens, read the status next with the same ID.",
+        "parameters": [
+          { "$ref": "#/components/parameters/ForecastId" },
+          {
+            "name": "x-forecast-intent",
+            "in": "header",
+            "required": true,
+            "description": "Explicit intent to approve. Enter `approve` only when you mean it. Some clients prefill allowed values, so treat Send as the approval.",
+            "schema": { "type": "string", "enum": ["approve"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Not a confirmed success. The job may have run and used credit. Don't resend.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["submission_unknown"] } } } } },
+            "links": { "checkStatus": { "$ref": "#/components/links/CheckStatus" } }
+          },
+          "202": {
+            "description": "The job service accepted the run and the app saved the receipt. Check the same ID for the result.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["submitted"] } } } } },
+            "links": { "checkStatus": { "$ref": "#/components/links/CheckStatus" } }
+          },
+          "403": {
+            "description": "`Origin` or `x-forecast-intent` is missing or wrong. This POST submitted nothing.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["forbidden"] } } } } },
+            "links": { "checkStatus": { "$ref": "#/components/links/CheckStatus" } }
+          },
+          "404": {
+            "description": "The ID is invalid, access was denied, or no proposal is waiting for approval. An already approved request also returns this. This POST submitted nothing.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["not_found"] } } } } },
+            "links": { "checkStatus": { "$ref": "#/components/links/CheckStatus" } }
+          },
+          "409": {
+            "description": "`review_required`: a target, version or price check failed, or the proposal changed or was already claimed. This POST submitted nothing, but another approval may have.\n\n`rejected`: the job service refused the run.\n\n`mismatch`: a run was accepted, but its receipt doesn't match the approved job or version. It may use credit.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["review_required", "rejected", "mismatch"] } } } } },
+            "links": { "checkStatus": { "$ref": "#/components/links/CheckStatus" } }
+          },
+          "503": {
+            "description": "`unavailable`: a check failed before this POST submitted anything.\n\n`submission_unknown`: approval failed unexpectedly. The job may have run and used credit. Don't resend.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["unavailable", "submission_unknown"] } } } } },
+            "links": { "checkStatus": { "$ref": "#/components/links/CheckStatus" } }
+          }
+        }
+      }
+    },
+    "/api/forecasts/{id}": {
+      "get": {
+        "operationId": "getForecastStatus",
+        "summary": "Check the saved request",
+        "description": "Read only. It can't approve a request or start a job, so it's safe to repeat. It needs the owner's session, but no intent header. Space out reads and stop on `succeeded`, `failed`, `cancelled`, `timed_out`, `rejected` or `mismatch`.\n\nAfter a lost approval reply, `pending_approval` may mean the POST is still in flight. If `submission_unknown` persists, reconcile it by hand. Don't create a replacement automatically.",
+        "parameters": [{ "$ref": "#/components/parameters/ForecastId" }],
+        "responses": {
+          "200": {
+            "description": "The latest known state. `pending_approval`, `submission_unknown`, `rejected` and `mismatch` come from the saved request. The rest describe the run. `failed`, `cancelled` and `timed_out` are job outcomes, not HTTP failures. `finishing` means the run succeeded but has no finish time yet. Only `succeeded` includes `p90`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": ["state"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "pending_approval", "submission_unknown", "rejected", "mismatch",
+                            "queued", "starting", "running", "retry_wait", "finishing",
+                            "cancel_requested", "cancelled", "failed", "timed_out"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": ["state", "p90"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "state": { "type": "string", "enum": ["succeeded"] },
+                        "p90": { "type": "integer", "minimum": 0, "maximum": 104000000, "description": "90th percentile for the whole horizon. The server also checks the approved history and horizon." }
+                      }
+                    }
+                  ]
+                },
+                "examples": {
+                  "waiting": { "value": { "state": "pending_approval" } },
+                  "finished": { "value": { "state": "succeeded", "p90": 199 } }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The ID is invalid, access was denied, or nothing is saved for this owner. The session or permission may have changed, so check access before creating a new proposal.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["not_found"] } } } } }
+          },
+          "409": {
+            "description": "The run returned by the job service doesn't match the saved request. Stop checking and reconcile it.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["mismatch"] } } } } }
+          },
+          "502": {
+            "description": "The saved record or the job service's reply was invalid. This says nothing about the job's outcome.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["unavailable"] } } } } }
+          },
+          "503": {
+            "description": "The access check, saved record or job service couldn't be read. This says nothing about the job's outcome.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "type": "string", "enum": ["unavailable"] } } } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "ForecastId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The request ID your app saved with the reviewed proposal, normally a UUID. Replace the placeholder and use the same ID for both calls. This is not a job run ID.",
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" },
+        "example": "7d9f2c4e-5b1a-4c3d-8e6f-0a1b2c3d4e5f"
+      }
+    },
+    "links": {
+      "CheckStatus": {
+        "operationId": "getForecastStatus",
+        "parameters": { "id": "$request.path.id" },
+        "description": "Read the same saved request next. Don't resend the approval."
+      }
+    }
+  }
+}
