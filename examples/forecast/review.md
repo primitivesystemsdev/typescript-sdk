@@ -20,10 +20,31 @@ Look up any prior approval by its original ID before deciding what to do next.
 
 ## Try it offline
 
-In the SDK checkout on macOS or Linux with Node 24.24+ on 24.x, run
-`sh examples/check-routes.sh`. The [proposal checks](../forecast-proposal.test.mts)
-use simulated HTTP. An unexpected project, a key with run access, a different
-version or a quote over budget stops the review. No database or account is needed.
+From a reviewed SDK checkout on macOS or Linux with Node 24.24+ on 24.x,
+[show the sample quote](../forecast-preview.mts) in the terminal.
+
+```sh
+sh examples/preview-forecast.sh
+```
+
+The [script](../preview-forecast.sh) copies the local SDK and the
+[sample sales](input.json) to a temporary folder. It runs the proposal
+checks with a simulated reader. It needs no install, account or network.
+No approval, hold or job is created.
+
+Look for a 360 second hold and two amounts. The example uses **invented**
+prices of $0.011111 and $0.022222. Each must fit under the same $0.022222
+ceiling. A real quote can change before approval.
+
+The [plain text formatter](../forecast-print.mts) also accepts the result
+of `createForecastReview` below. It includes the exact input, so show it
+only to the authorized owner. Keep the text out of logs and render it as
+text in your UI.
+
+Run `sh examples/check-routes.sh` for the [formatter tests](../forecast-print.test.mts)
+and the [proposal checks](../forecast-proposal.test.mts) with simulated HTTP.
+An unexpected project, a key with run access, a different version or a
+quote over budget stops the review.
 
 ## Add the review to your app
 

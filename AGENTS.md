@@ -28,6 +28,13 @@ request in React](examples/forecast/next.md#reopen-the-forecast-in-react).
 Keep the browser on status reads until the owner explicitly approves.
 Use a new display key on every login and clear it on sign-out.
 
+## Show a quote before asking for approval
+
+For a [sample review](examples/forecast/review.md#try-it-offline), run
+`sh examples/preview-forecast.sh` in this checkout. The prices are fictional.
+Two 120-second attempts with 60 seconds of overhead each reserve 360 seconds
+in the estimate. Use a fresh server quote for the actual decision.
+
 ## Before any hosted call
 
 With permission to read a project, use the [server SDK](README.md#install-in-an-application)
