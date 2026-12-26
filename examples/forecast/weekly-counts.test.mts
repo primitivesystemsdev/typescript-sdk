@@ -3,7 +3,9 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -173,6 +175,65 @@ test("the command requires a file and whole-number options", () => {
     assertFails(command(path, `--horizon=${value}`), /whole numbers/);
   }
   assertFails(command(path, "--horizon", "105"), /horizon must be an integer from 1 to 104/);
+});
+
+const posix = { skip: process.platform === "win32" };
+
+test("--prepare saves the exact private input and prints only the forecast", posix, () => {
+  const args = [save("prepare.csv", csv(SAMPLE)), "--horizon", "10"];
+  const path = join(directory, "prepared.json");
+  const result = command(...args, "--prepare", path);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  assert.equal(result.stdout, command(...args, "--forecast").stdout);
+  assert.equal(JSON.parse(result.stdout).p90, 484);
+  assert.equal(readFileSync(path, "utf8"), `${JSON.stringify({ history: SAMPLE, horizon: 10, trials: 5000, seed: 7 })}\n`);
+  assert.equal(lstatSync(path).mode & 0o777, 0o600);
+});
+
+test("--prepare never touches an existing file, symlink or pipe", posix, () => {
+  const input = save("existing.csv", csv(SAMPLE));
+  const file = save("existing.json", "keep");
+  const link = join(directory, "link.json"), dangling = join(directory, "dangling.json");
+  const target = join(directory, "absent.json"), pipe = join(directory, "pipe.json");
+  symlinkSync(file, link);
+  symlinkSync(target, dangling);
+  assert.equal(spawnSync("mkfifo", [pipe]).status, 0);
+  for (const path of [file, link, dangling, pipe]) assertFails(command(input, "--prepare", path), /Could not create/);
+  assert.equal(readFileSync(file, "utf8"), "keep");
+  assert.equal(existsSync(target), false);
+  for (const path of [link, dangling]) assert.ok(lstatSync(path).isSymbolicLink());
+  assert.ok(lstatSync(pipe).isFIFO());
+});
+
+test("--prepare rejects bad options and input before writing", posix, () => {
+  const good = save("accepted.csv", csv(SAMPLE));
+  const bad = save("malformed.csv", csv(SAMPLE).replace("2026-01-12,38", "2026-01-12,SECRET"));
+  const shared = join(directory, "shared");
+  mkdirSync(shared);
+  chmodSync(shared, 0o755);
+  const path = join(directory, "SECRET.json");
+  const attempts: [string[], RegExp][] = [
+    [[good, "--prepare", path, "--forecast"], /without --forecast/],
+    [[good, "--prepare", path, "--prepare", path], /only once/],
+    [[good, "--prepare", path, `--prepare=${path}`], /only once/],
+    [[good, "--prepare", path, "--horizon", "4", "--horizon", "10"], /only once/],
+    [[good, "--prepare", path, "--horizon", "105"], /horizon must be/],
+    [[good, "--prepare"], /Check the file path and options/],
+    [[good, "--prepare="], /new \.json file/],
+    [[good, "--prepare", join(directory, "SECRET.txt")], /new \.json file/],
+    [[good, "--prepare", join(directory, ".json")], /new \.json file/],
+    [[good, "--prepare", join(directory, "SECRET", "new.json")], /Check the file path and options/],
+    [[good, "--prepare", join(shared, "SECRET.json")], /directory that you own/],
+    [[bad, "--prepare", path], /Line 3 must be/],
+  ];
+  const before = readdirSync(directory, { recursive: true });
+  for (const [args, message] of attempts) {
+    const result = command(...args);
+    assertFails(result, message);
+    assert.doesNotMatch(result.stderr, /SECRET/);
+  }
+  assert.deepEqual(readdirSync(directory, { recursive: true }), before);
 });
 
 const url = "https://shop.invalid/review";
