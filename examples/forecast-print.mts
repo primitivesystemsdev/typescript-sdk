@@ -3,7 +3,9 @@ import type { createForecastReview } from "./forecast-review.mts";
 import { forecastHoldSeconds } from "./forecast-submit.mts";
 import { parseForecastInput } from "./forecast/jobs/demand.ts";
 
-type Review = Awaited<ReturnType<typeof createForecastReview>>;
+type SavedReview = Awaited<ReturnType<typeof createForecastReview>>;
+// A null ID marks an unsaved estimate, which also hides the input.
+type Review = Omit<SavedReview, "id"> & { id: string | null };
 
 // Quote text and escape control, bidi and invisible characters. Other Unicode stays readable.
 function quoted(text: string): string {
@@ -36,13 +38,12 @@ export function formatForecastReview(review: Review): string {
     throw new Error("Review unavailable");
 
   return [
-    "Forecast review",
-    `Request ID: ${quoted(id)}`,
+    ...(id === null ? ["Unsaved forecast estimate"] : ["Forecast review", `Request ID: ${quoted(id)}`]),
     `Workspace: ${quoted(destination.workspace)}`,
     `Project: ${quoted(destination.project)}`,
     `Environment: ${quoted(destination.environment)}`,
     `Version: ${quoted(versionId)}`,
-    `Input: ${input}`,
+    `Input: ${id === null ? "validated locally" : input}`,
     `Each attempt: up to ${timeoutSeconds} seconds, plus a ${forecastHoldSeconds(timeoutSeconds, 1) - timeoutSeconds} second start allowance`,
     `Total hold: ${forecastHoldSeconds(timeoutSeconds, maxAttempts)} seconds for up to ${maxAttempts} attempts`,
     `Current quote: ${usd(costMicroUsd)}`,

@@ -35,6 +35,12 @@ For a [sample review](examples/forecast/review.md#try-it-offline), run
 Two 120-second attempts with 60 seconds of overhead each reserve 360 seconds
 in the estimate. Use a fresh server quote for the actual decision.
 
+For an already deployed development forecast, the
+[read-only price check](examples/forecast/review.md#check-a-deployed-version-from-the-terminal)
+uses the official API. Get permission to read that project before running
+it. Keep the key in the server environment and the estimate separate
+from any approval.
+
 ## Before any hosted call
 
 With permission to read a project, use the [server SDK](README.md#install-in-an-application)

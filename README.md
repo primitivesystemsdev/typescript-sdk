@@ -23,7 +23,7 @@ node examples/forecast/local.ts
 
 Expect `"p90":199`. [Try the same forecast with your own weekly totals in the browser](https://primitive-stockroom.vercel.app/weekly/) or [run a CSV locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
 
-Want to see what the owner would approve? Run `sh examples/preview-forecast.sh` from the checkout for a [sample quote](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/review.md#try-it-offline). It uses fictional prices and sends no request.
+Want to see what the owner would approve? Run `sh examples/preview-forecast.sh` from the checkout for a [sample quote](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/review.md#try-it-offline). It uses fictional prices and sends no request. Already deployed the development job? [Read the current price](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/review.md#check-a-deployed-version-from-the-terminal) with a read-only key before setting up a database.
 
 The thread stops when the app exits. To keep the request, choose where the worker runs.
 

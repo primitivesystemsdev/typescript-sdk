@@ -361,6 +361,10 @@ from Settings for `workspaceId` and `projectId`, `development` for `environment`
 and the active version ID for `versionId`. Set `maxMicroUsd` from your
 app’s budget, in millionths of a US dollar.
 
+To check the active version and estimated hold without a database,
+[read its price in the terminal](review.md#check-a-deployed-version-from-the-terminal)
+with a separate read-only project key.
+
 ### Review one run
 
 Already have a saved app review? [Use that request ID](next.md#check-the-saved-request).

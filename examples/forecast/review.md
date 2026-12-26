@@ -1,8 +1,9 @@
 # Show the price before a forecast runs
 
 A shop wants to see the input and maximum cost before approving a forecast.
-Use this step after setting up the [PostgreSQL store](postgres.md) and
-deploying a version you trust. A read-only key is enough for the quote.
+After deploying a version you trust, check the price with a read-only
+project key. Set up the [PostgreSQL store](postgres.md) when you’re
+ready to save requests for approval.
 The app sends only the timeout and attempt count to the estimate endpoint.
 The forecast input stays in the app.
 
@@ -45,6 +46,44 @@ Run `sh examples/check-routes.sh` for the [formatter tests](../forecast-print.te
 and the [proposal checks](../forecast-proposal.test.mts) with simulated HTTP.
 An unexpected project, a key with run access, a different version or a
 quote over budget stops the review.
+
+## Check a deployed version from the terminal
+
+If you’ve [deployed the development forecast](README.md#run-the-forecast-in-development),
+you can check its price before setting up a database. This contacts
+`https://primitivesystems.dev`. For an offline walkthrough, use the
+[sample preview](#try-it-offline).
+
+Check the active version and digest in Jobs against the deployment you
+reviewed. In a trusted server shell, supply these values for that project.
+
+| Variable | Value |
+| --- | --- |
+| `JOBS_WORKSPACE_ID` and `JOBS_PROJECT_ID` | The IDs in Settings |
+| `JOBS_FORECAST_VERSION` | The full active version ID beginning with `ver_` |
+| `JOBS_MAX_MICRO_USD` | A whole number of millionths of a dollar. For example, `40000` limits each quoted amount to $0.04. |
+| `JOBS_READ_KEY` | A key scoped to that development project with only `read` access |
+
+Inject the key through your secret manager. Keep it out of shell history,
+chat, logs and client code. Leave run and deploy keys out of this shell.
+From the root of a reviewed SDK checkout on macOS or Linux with Node
+24.24+ on 24.x, run
+
+```sh
+sh examples/read-forecast-price.sh --development
+```
+
+The [command](../forecast-quote.mts) checks your account and the active
+`forecast` version. It sends only the timeout and attempt count to
+`POST /v1/estimates`. It validates the sample input locally and displays
+the project, version, total hold, current quote and maximum credit.
+There is no request ID. It saves nothing and reserves no credit.
+
+On `target_rejected`, check IDs, origin, environment and key scope.
+On `version_rejected`, check the active deployment and its limits.
+On `quote_rejected`, review the amounts and budget before continuing.
+If the service is unavailable, stop and check it later. Each request runs
+once. A quote can change before you save a review.
 
 ## Add the review to your app
 
