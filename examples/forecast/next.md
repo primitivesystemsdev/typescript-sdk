@@ -16,11 +16,11 @@ Start with a clean npm 11 project that uses shadcn and React 19.
 Use Node 24.24+ on the 24.x line. Check that
 `examples/primitive-forecast/` is unused and the project has no dependency on
 `@primitivesystemsdev/sdk`. Review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1),
-[the registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/registry.json) and its two pinned registry dependencies.
+[the registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/dc74709d19831ab443bcb7c9e778165470c8ec68/registry.json) and its two pinned registry dependencies.
 Preview the changes from the app root in Bash or Zsh.
 
 ```sh
-npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#b3125d0fc265bedc73e6897cf8a927a416913ab2' --dry-run
+npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#dc74709d19831ab443bcb7c9e778165470c8ec68' --dry-run
 ```
 
 Expect **18 files and one npm dependency**. The files include the server
@@ -30,7 +30,7 @@ copies them and installs SDK 0.2.3. It leaves the routes unmounted and the
 SQL unapplied. Review the package and lockfile changes afterward.
 
 ```sh
-npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#b3125d0fc265bedc73e6897cf8a927a416913ab2' --yes
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#dc74709d19831ab443bcb7c9e778165470c8ec68' --yes
 ```
 
 From that project root, run these checks with Node 24.24 on the 24.x line.
@@ -40,17 +40,22 @@ They use temporary storage and simulated replies.
 node --test examples/primitive-forecast/*.test.mts
 ```
 
-Expect 34 passing tests. Then [create the table](postgres.md#create-the-table)
+Expect 36 passing tests. Then [create the table](postgres.md#create-the-table)
 in a disposable database and try the connection there. The example uses
 `pg` and `@types/pg` 8.23.1. Install them if your project needs them.
 
 ## Keep your existing files
 
-If you already have the [PostgreSQL example](postgres.md), keep those files.
+If you already have the [PostgreSQL example](postgres.md), keep your store
+and the saved requests. Compare `forecast-submit.mts` and, if present,
+`forecast-proposal.mts` with [the updated quote checks](review.md).
+Update both together if your copy still expects a 240-second reservation.
+Keep any changes you made for your own authorization and budget.
+
 Copy [forecast-wire.mts](../forecast-wire.mts) as `wire.mts` and
 [forecast-next.mts](../forecast-next.mts) beside `forecast-store.mts`.
 For the cost step, use the [review helper](review.md#add-the-review-to-your-app).
-Compare your local edits with the [pinned file list](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/registry.json).
+Compare your local edits with the [pinned file list](https://github.com/primitivesystemsdev/typescript-sdk/blob/dc74709d19831ab443bcb7c9e778165470c8ec68/registry.json).
 The [React view](#reopen-the-forecast-in-react) is optional. If you only
 have the two routes, [add the PostgreSQL files first](postgres.md).
 

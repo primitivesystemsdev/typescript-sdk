@@ -38,7 +38,7 @@ read-only client asks for a quote without sending the forecast input.
 ## Try it in an existing project
 
 The [project skill](https://github.com/primitivesystemsdev/typescript-sdk/blob/59b310bed441bed04d2407fad3c5fe845a68fd38/skills/serverless-worker-routes/SKILL.md)
-gives your coding agent the steps. The [shadcn item](https://github.com/primitivesystemsdev/typescript-sdk/blob/b3125d0fc265bedc73e6897cf8a927a416913ab2/registry.json)
+gives your coding agent the steps. The [shadcn item](https://github.com/primitivesystemsdev/typescript-sdk/blob/dc74709d19831ab443bcb7c9e778165470c8ec68/registry.json)
 copies working TypeScript files into your app. You can use either on its own.
 
 ### Ask a coding agent to try the routes
@@ -70,7 +70,7 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/ty
 
 ### Add the example with shadcn
 
-For Next.js with PostgreSQL, [preview all 18 files and run the 34 tests](next.md#add-the-example)
+For Next.js with PostgreSQL, [preview all 18 files and run the 36 tests](next.md#add-the-example)
 instead of adding the two handlers separately.
 
 Start with a clean npm project that already uses shadcn and TypeScript, no
@@ -80,12 +80,12 @@ directory. Use Node 24.24+ on 24.x and npm 11. Review
 the changes first.
 
 ```sh
-npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#b3125d0fc265bedc73e6897cf8a927a416913ab2' --dry-run
+npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#dc74709d19831ab443bcb7c9e778165470c8ec68' --dry-run
 ```
 
 Expect six new files and one dependency. If you use the shadcn MCP server,
 you can also search for “background worker” with `search_items_in_registries`.
-Pass `registries: ["primitivesystemsdev/typescript-sdk#b3125d0fc265bedc73e6897cf8a927a416913ab2"]`.
+Pass `registries: ["primitivesystemsdev/typescript-sdk#dc74709d19831ab443bcb7c9e778165470c8ec68"]`.
 The query `background worker` finds the two routes. Search for `forecast`
 to compare all three items, including the PostgreSQL and Next.js versions.
 A new project won’t search this registry by default.
@@ -95,7 +95,7 @@ To install the two handlers, calculation, module settings, tests and license,
 run
 
 ```sh
-npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#b3125d0fc265bedc73e6897cf8a927a416913ab2' --yes
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#dc74709d19831ab443bcb7c9e778165470c8ec68' --yes
 ```
 
 Check that the manifest and lockfile added `@primitivesystemsdev/sdk@0.2.3`.
@@ -105,6 +105,7 @@ Review the files, then run the local tests.
 node --test examples/primitive-forecast/forecast-routes.test.mts
 ```
 
+Expect three passing tests, including a changed quote before the database claim.
 The tests simulate the service. Nothing is mounted in your app until you
 connect the handlers.
 
