@@ -2,7 +2,7 @@
 
 Return a durable run ID from a server route and let the user collect their report later. This TypeScript SDK targets Node 24. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Deploy separately with the console or CLI.
 
-**Adding your first background job to Next.js?** [Preview the 18 files with shadcn](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md#add-the-example) and run 34 tests offline. The example saves an approved forecast in PostgreSQL so the owner can check it from another device. The installer leaves your routes and database alone.
+**Adding your first background job to Next.js?** [Preview the 18 files with shadcn](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md#add-the-example) and run 36 tests offline. The example saves an approved forecast in PostgreSQL so the owner can check it from another device. The installer leaves your routes and database alone.
 
 **Checking a saved result?** [Read the run once and verify that snapshot](#how-do-i-check-the-same-result-i-just-read) with SDK 0.2.3.
 
