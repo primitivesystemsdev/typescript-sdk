@@ -374,3 +374,29 @@ check its version against the deployment. Compare `p90` with the local
 result (199 for the original sample). If the reply is lost, check Runs
 first and keep the original tab.
 [A retry can start a billable run](https://primitivesystems.dev/docs/browser).
+
+### Compare all six values
+
+Two results can agree on the stock target and disagree on the median.
+From `examples/forecast`, try the ten-week sample offline in Bash or Zsh.
+You need Node 24.24+ on 24.x.
+
+```sh
+pair="$(mktemp -d "$HOME/comparison.XXXXXXXX")" &&
+  node weekly-counts.mts weeks.csv --horizon 10 --prepare "$pair/input.json" > "$pair/result.json" &&
+  node compare-result.mts "$pair/input.json" "$pair/result.json"
+```
+
+Expect **All six values match the local calculation.** The [comparison](compare-result.mts)
+checks the horizon, trial count, mean, p10, p50 and p90. The sample uses
+the same calculation for both steps.
+
+For a completed run, first check the project, environment, run ID and
+version in Jobs. Keep the original input. Copy only the six-field result
+object into a new private file. Pass the original input and that file to
+`node compare-result.mts` in that order. Both files must be UTF-8 JSON
+without a byte order mark or repeated keys, up to 64 KiB each.
+
+A match checks the numbers. It can’t identify which run produced them.
+Exit code 3 means a value differs. Code 2 means to check the files and
+arguments. Keep the receipt and investigate before submitting another job.
