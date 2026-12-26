@@ -223,6 +223,8 @@ The smaller example below covers one approval at a time.
 
 On Deno, [check a saved forecast](deno/README.md) with one GET and
 compare all six values against the approved input.
+In [Fresh 2](deno/README.md#return-from-another-device-with-fresh-2), let the
+signed-in owner reopen the same request on a second device.
 
 To try the SDK in this checkout on macOS or Linux, run the following from
 `examples/forecast`. The [runner](../check-approval.sh) copies the SDK and
