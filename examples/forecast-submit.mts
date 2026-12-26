@@ -27,6 +27,12 @@ function reply(status: number, state: string) {
   return Response.json({ state }, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
+// The estimates API reserves startup time for every possible attempt.
+// Check the same duration at review and immediately before the claim.
+export function forecastHoldSeconds(timeoutSeconds: number, maxAttempts: number): number {
+  return (timeoutSeconds + 60) * maxAttempts;
+}
+
 // Recheck the target and price. Neither is locked between these reads and submission.
 async function ready(jobs: Jobs, approved: Proposal) {
   const { baseUrl, workspaceId, projectId, environment, versionId, maxMicroUsd } = approved;
@@ -47,7 +53,7 @@ async function ready(jobs: Jobs, approved: Proposal) {
 
   const { timeoutSeconds, maxAttempts } = version;
   const quote = await jobs.estimate({ timeoutSeconds, maxAttempts });
-  return quote.reservedSeconds === timeoutSeconds * maxAttempts &&
+  return quote.reservedSeconds === forecastHoldSeconds(timeoutSeconds, maxAttempts) &&
     [quote.costMicroUsd, quote.maxCreditMicroUsd].every(
       n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= maxMicroUsd,
     );
