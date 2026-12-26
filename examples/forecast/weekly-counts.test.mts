@@ -10,6 +10,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { forecast } from "./jobs/demand.ts";
 import { DEFAULTS, weeklyForecastInput } from "./weekly-counts.mts";
+import { readWeeklyRequest } from "./weekly-request.mts";
 
 const SCRIPT = fileURLToPath(new URL("./weekly-counts.mts", import.meta.url));
 const SAMPLE = [42, 38, 51, 47, 40, 55, 49, 44, 53, 46, 50, 41];
@@ -78,6 +79,8 @@ test("accepts a BOM, CRLF and no final line ending", () => {
 
 test("accepts year changes and leap days", () => {
   assert.equal(parse(csv(SAMPLE, "2023-12-25")).history.length, 12);
+  assert.equal(parse(csv(SAMPLE, "0001-01-01")).history.length, 12);
+  assert.throws(() => parse(csv(SAMPLE, "0000-01-03")), /Line 2 must start with a real Monday/);
 });
 
 test("enforces 4 to 520 weeks", () => {
@@ -170,4 +173,66 @@ test("the command requires a file and whole-number options", () => {
     assertFails(command(path, `--horizon=${value}`), /whole numbers/);
   }
   assertFails(command(path, "--horizon", "105"), /horizon must be an integer from 1 to 104/);
+});
+
+const url = "https://shop.invalid/review";
+const headers = { "Content-Type": "text/csv; charset=UTF-8" };
+
+function upload(body: ReadableStream<Uint8Array>, extra = {}) {
+  const init = { method: "POST", headers: { ...headers, ...extra }, body, duplex: "half" as const };
+  return new Request(url, init);
+}
+
+test("a split BOM and weekly rows give exactly the file input for the selected lead time", async () => {
+  const bytes = new TextEncoder().encode("\uFEFF" + csv(SAMPLE));
+  const request = upload(new ReadableStream({
+    start(c) { for (const byte of bytes) c.enqueue(Uint8Array.of(byte)); c.close(); },
+  }));
+  const input = await readWeeklyRequest(request, 10);
+  assert.deepEqual(input, { history: SAMPLE, ...DEFAULTS, horizon: 10 });
+  assert.equal((await forecast(input)).p90, 484);
+  await assert.rejects(readWeeklyRequest(request, 10), /fresh CSV/);
+});
+
+test("oversized chunked uploads stop reading, even with no length or a misleading length", async () => {
+  for (const extra of [{}, { "Content-Length": "1" }]) {
+    let canceled = false;
+    const request = upload(new ReadableStream({
+      start(c) { c.enqueue(new Uint8Array(16384)); c.enqueue(Uint8Array.of(1)); },
+      cancel() { canceled = true; },
+    }), extra);
+    await assert.rejects(readWeeklyRequest(request, 4), /16384 bytes/);
+    assert.equal(canceled, true);
+    assert.equal(request.body?.locked, false);
+  }
+});
+
+test("an aborted upload stops a pending read and never accepts a partial request", { timeout: 2000 }, async () => {
+  for (const alreadyStopped of [false, true]) {
+    const controller = new AbortController();
+    let canceled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      start(source) { source.enqueue(Buffer.from(csv(SAMPLE))); }, // Still waiting for EOF.
+      cancel() { canceled++; },
+    });
+    const init = { method: "POST", headers, body: stream, duplex: "half" as const, signal: controller.signal };
+    const request = new Request(url, init);
+    if (alreadyStopped) controller.abort();
+    const pending = readWeeklyRequest(request, 4);
+    await Promise.resolve();
+    controller.abort();
+    await assert.rejects(pending, /complete CSV/);
+    assert.equal(canceled, 1);
+    assert.equal(stream.locked, false);
+  }
+});
+
+test("rejects a partial file, broken stream, wrong media type and invalid horizon", async () => {
+  const body = csv(SAMPLE), method = "POST";
+  const partial = new Request(url, { method, headers: { ...headers, "Content-Length": String(body.length + 1) }, body });
+  await assert.rejects(readWeeklyRequest(partial, 4), /complete CSV/);
+  const broken = upload(new ReadableStream({ start(c) { c.error(new Error("PRIVATE")); } }));
+  await assert.rejects(readWeeklyRequest(broken, 4), /^RangeError: Use a complete CSV body of at most 16384 bytes\.$/);
+  await assert.rejects(readWeeklyRequest(new Request(url, { method, body }), 4), /text\/csv/);
+  await assert.rejects(readWeeklyRequest(new Request(url, { method, headers, body }), 0), /horizon/);
 });

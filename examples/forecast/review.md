@@ -75,6 +75,41 @@ Derive `owner` from the session. Start with [synthetic input](input.json).
 Return the review only to the authorized owner with
 `Cache-Control: private, no-store`. Use a generic error if it fails.
 
+## Review a weekly CSV
+
+Start with the [server and store](next.md#connect-the-server) and an
+[active forecast version](README.md#run-the-forecast-in-development).
+For a shadcn `forecast-nextjs` install, copy [weekly-request.mts](weekly-request.mts)
+to `examples/primitive-forecast/forecast/weekly-request.mts`. It imports the
+installed `./jobs/demand.ts`. No CLI files are needed.
+
+Send the [sample](weeks.csv) or one product’s completed weekly totals as
+the raw POST body with `Content-Type: text/csv` and UTF-8 encoding. The app
+receives the CSV. Use your host’s request timeout and upload limits as well. Before reading it, verify the exact app origin, apply
+your CSRF check and authorize the signed-in owner to create a review.
+Keep request bodies out of logs. Pass the untouched Request to the reader.
+
+```ts
+import { readWeeklyRequest } from "@/examples/primitive-forecast/forecast/weekly-request.mts";
+
+// Inside the authorized handler, with the server values above
+const input = await readWeeklyRequest(request, 10);
+const review = await createForecastReview(app, readJobs, target, labels, owner, input);
+```
+
+The reader checks the [CSV rules](README.md#try-a-csv-of-weekly-totals)
+and stops at 16,384 bytes even without a length header. Map invalid uploads
+to a generic 400. The second argument sets the lead time in weeks. With
+10 weeks, 5,000 trials and seed 7, the sample’s p90 is **484 units**.
+
+Only counts and settings enter the saved input. Creating the review starts
+no run. After [explicit approval](#get-explicit-approval), submission sends
+that input to Primitive and can reserve workspace credit. Keep the approval
+POST body empty. If the reply goes missing, [read by the saved ID](next.md#check-the-saved-request).
+
+To try the reader offline, run `node --test examples/forecast/weekly-counts.test.mts`
+from the SDK root with Node 24.24+ on 24.x.
+
 ## Get explicit approval
 
 Display the destination, version ID, saved input as escaped text, timeout per
