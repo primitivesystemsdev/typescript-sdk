@@ -31,6 +31,54 @@ To call it from your Node application, import `runForecast` from
 Use this for occasional work and bound concurrent calls. Thread startup can
 cost more than a small forecast. A process exit loses the work.
 
+## Try a CSV of weekly totals
+
+[Run the sample in your browser](https://primitive-stockroom.vercel.app/) or
+use your own weekly totals locally. The browser uses synthetic sales only.
+
+In this folder, with Node 24.24+ on 24.x, run the [sample CSV](weeks.csv).
+No packages, account or network connection are needed.
+
+```sh
+node weekly-counts.mts weeks.csv --forecast
+node weekly-counts.mts weeks.csv --horizon 10 --forecast
+node --test weekly-counts.test.mts
+```
+
+The four-week p90 is **199 units**. Ten weeks gives **484 units**. The
+[converter](weekly-counts.mts) checks the weeks, then passes the counts
+to the same worker thread as `node local.ts`.
+
+Replace `weeks.csv` in the command with a path to a private file outside
+this checkout. Use the exact header `week,units`. Include 4–520 completed
+weeks, oldest first, with consecutive Mondays and whole counts from 0 to
+1,000,000. Use UTF-8 without spaces, quotes or blank rows. Write `0` only
+for a known zero. A missing week stops the calculation.
+
+To inspect the job input, omit `--forecast`. This prints the counts,
+horizon, trials and seed to your terminal. Dates stay out of the job.
+Keep the file and output private. Nothing is uploaded.
+
+### Save one request outside the checkout
+
+To continue with SQLite, start here in Bash or Zsh on macOS or Linux.
+This copies the caller and calculation into a fresh private directory.
+The last command writes the ten-week sample there. Stop if any step fails.
+
+```sh
+work="$(mktemp -d "${TMPDIR:-/tmp}/forecast.XXXXXXXX")" &&
+  mkdir "$work/jobs" &&
+  cp jobs/demand.ts "$work/jobs/" &&
+  cp request.mts "$work/" &&
+  node weekly-counts.mts weeks.csv --horizon 10 > "$work/input.json" &&
+  cd "$work" &&
+  pwd -P
+```
+
+Keep the printed directory for the next terminal. This is a temporary
+demo. For a real worker use a private directory on persistent local disk.
+Continue below from the new directory. The job has yet to be queued.
+
 ## Finish after the app exits
 
 On Vercel Functions or another host with temporary disk, skip this section.
@@ -39,14 +87,16 @@ Keep requests in durable application storage. For a self-contained job,
 
 If the app and worker share a private, persistent local disk on one machine,
 save the request in SQLite. For this generator use Node 24.24+ on 24.x
-and npm 11. Start in this directory with no `first-job/` folder.
+and npm 11. Start in this directory or the fresh CSV directory above.
+Continue only if `first-job/` does not exist. For an existing queue, keep
+the original worker, code and request files and follow its instructions.
 Review [the calculation](jobs/demand.ts) first. Both processes load this
 code with your normal Node permissions.
 npm downloads the generator on first use. Use `input.json` here in place
 of the generator's generic sample. The worker runs locally without a key.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from './jobs/demand.ts#forecast' &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --init --from './jobs/demand.ts#forecast' &&
 node request.mts forecast-1
 ```
 
@@ -55,6 +105,7 @@ before saving the original bytes. For example, `"trials": 2` fails before it
 can block later work. Close the terminal after saving the request. If the
 reply was lost, keep the original files. Back in this directory, check the
 ID, job definition and exact input bytes without submitting again.
+For the CSV example, return to the directory printed by `pwd -P` first.
 
 ```sh
 node first-job/worker.mjs confirm forecast-1 < input.json
@@ -65,12 +116,15 @@ queue and input. A conflict can exit with code zero. On `pending`, run
 both lines if no worker is active. On `succeeded`, run just the second.
 
 ```sh
-node first-job/worker.mjs work-next --id forecast-1 &&
-node first-job/worker.mjs result forecast-1
+node first-job/worker.mjs work-checked forecast-1 < input.json &&
+node first-job/worker.mjs result-checked forecast-1 < input.json
 ```
 
-Expect the same forecast as `node local.ts`. Use a fresh ID for a different
-forecast. Keep the code and input unchanged until the request finishes.
+Expect the same forecast as the local calculation, 199 units at p90 with
+the original sample or 484 with the ten-week CSV. Both commands check
+the exact input. Use a fresh ID for a different forecast. Keep each
+request’s original file and code for later checks.
+
 For a queue created with 0.4.0, keep its worker and use the original
 `node request.mts forecast-1` to retry an approved request with the same
 input. That version has no `confirm` command.

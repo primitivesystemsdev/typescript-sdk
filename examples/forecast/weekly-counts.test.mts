@@ -1,0 +1,173 @@
+// Run with: node --test weekly-counts.test.mts
+// Only the tests write files, in a temporary directory that they remove.
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { forecast } from "./jobs/demand.ts";
+import { DEFAULTS, weeklyForecastInput } from "./weekly-counts.mts";
+
+const SCRIPT = fileURLToPath(new URL("./weekly-counts.mts", import.meta.url));
+const SAMPLE = [42, 38, 51, 47, 40, 55, 49, 44, 53, 46, 50, 41];
+const directory = mkdtempSync(join(tmpdir(), "weekly-counts-"));
+after(() => rmSync(directory, { recursive: true, force: true }));
+
+function csv(units: number[], start = "2026-01-05"): string {
+  const first = Date.parse(`${start}T00:00:00Z`);
+  const rows = units.map((count, i) => `${new Date(first + i * 604_800_000).toISOString().slice(0, 10)},${count}\n`);
+  return `week,units\n${rows.join("")}`;
+}
+
+const parse = (text: string, settings: { horizon: number; seed: number; trials: number } = DEFAULTS) => weeklyForecastInput(Buffer.from(text), settings);
+
+function save(name: string, content: string): string {
+  const path = join(directory, name);
+  writeFileSync(path, content);
+  return path;
+}
+
+function command(...args: string[]) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8", env: {}, timeout: 10_000 });
+}
+
+function assertFails(result: ReturnType<typeof command>, message: RegExp) {
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, message);
+}
+
+test("the command reproduces the sample forecast", async () => {
+  const result = command(save("sample.csv", csv(SAMPLE)));
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, "");
+  const input = JSON.parse(result.stdout);
+  assert.deepEqual(input, { history: SAMPLE, horizon: 4, trials: 5000, seed: 7 });
+  assert.deepEqual(await forecast(input), { horizon: 4, trials: 5000, mean: 185.32, p10: 171, p50: 185, p90: 199 });
+});
+
+test("the sample file supports four and ten weeks and preserves the default settings", () => {
+  const path = fileURLToPath(new URL("./weeks.csv", import.meta.url));
+  const result = command(path, "--forecast");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    horizon: 4, trials: 5000, mean: 185.32, p10: 171, p50: 185, p90: 199,
+  });
+  const ten = command(path, "--horizon", "10", "--forecast");
+  assert.equal(ten.status, 0, ten.stderr);
+  assert.deepEqual(JSON.parse(ten.stdout), {
+    horizon: 10, trials: 5000, mean: 462.94, p10: 442, p50: 463, p90: 484,
+  });
+  assert.deepEqual(JSON.parse(command(path).stdout), { history: SAMPLE, ...DEFAULTS });
+});
+
+test("the command accepts options", () => {
+  const result = command(save("options.csv", csv(SAMPLE)), "--horizon", "8", "--seed", "0", "--trials", "100");
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout), { history: SAMPLE, horizon: 8, trials: 100, seed: 0 });
+});
+
+test("accepts a BOM, CRLF and no final line ending", () => {
+  const text = csv(SAMPLE);
+  assert.deepEqual(parse("\uFEFF" + text.replaceAll("\n", "\r\n")), parse(text));
+  assert.deepEqual(parse(text.trimEnd()), parse(text));
+});
+
+test("accepts year changes and leap days", () => {
+  assert.equal(parse(csv(SAMPLE, "2023-12-25")).history.length, 12);
+});
+
+test("enforces 4 to 520 weeks", () => {
+  for (const weeks of [4, 520]) assert.equal(parse(csv(Array(weeks).fill(1_000_000))).history.length, weeks);
+  for (const weeks of [0, 3, 521]) assert.throws(() => parse(csv(Array(weeks).fill(1))), /4 to 520/);
+});
+
+test("enforces unit and setting bounds", () => {
+  assert.deepEqual(parse(csv([0, 1_000_000, 0, 1])).history, [0, 1_000_000, 0, 1]);
+  assert.throws(() => parse(csv([1, 1_000_001, 1, 1])), /^RangeError: Line 3 /);
+
+  const text = csv(SAMPLE);
+  const bounds = { horizon: [1, 104], trials: [100, 20_000], seed: [0, 4_294_967_295] };
+  for (const [name, [min, max]] of Object.entries(bounds)) {
+    for (const value of [min, max]) assert.doesNotThrow(() => parse(text, { ...DEFAULTS, [name]: value }));
+    for (const value of [min - 1, max + 1]) {
+      assert.throws(() => parse(text, { ...DEFAULTS, [name]: value }), new RegExp(`${name} must be`));
+    }
+  }
+});
+
+test("rejects any other header", () => {
+  for (const header of ["", "Week,units", "week, units", '"week","units"', "week;units", "week,units,"]) {
+    assert.throws(() => parse(csv(SAMPLE).replace("week,units", header)), /Line 1 must be exactly/);
+  }
+  assert.throws(() => parse(""), /Line 1 must be exactly/);
+});
+
+test("rejects malformed rows", () => {
+  const rows = [
+    "", "2026-01-12", "2026-01-12,", "2026-01-12,38,", '2026-01-12,"38"', "2026-01-12, 38", "2026-01-12,38 ",
+    "2026-01-12,-1", "2026-01-12,+38", "2026-01-12,038", "2026-01-12,38.0", "2026-01-12,1e3", "2026-01-12;38",
+    "2026-1-12,38", "12/01/2026,38", "2026-01-12,38\r2026-01-19,1",
+  ];
+  for (const row of rows) {
+    assert.throws(() => parse(csv(SAMPLE).replace("2026-01-12,38", row)), /Line 3 must be YYYY-MM-DD,UNITS/, JSON.stringify(row));
+  }
+  assert.throws(() => parse(csv(SAMPLE) + "\n"), /Line 14 must be YYYY-MM-DD,UNITS/);
+});
+
+test("rejects dates that are not real Mondays", () => {
+  for (const date of ["2026-01-13", "2026-01-11", "2026-02-30", "2026-13-01", "2026-00-05"]) {
+    assert.throws(() => parse(csv(SAMPLE).replace("2026-01-12", date)), /Line 3 must start with a real Monday/, date);
+  }
+});
+
+test("rejects gaps, duplicates and reversed weeks", () => {
+  for (const date of ["2026-01-19", "2026-01-05", "2025-12-29"]) {
+    assert.throws(() => parse(csv(SAMPLE).replace("2026-01-12", date)), /Line 3 must be exactly one week/, date);
+  }
+});
+
+test("rejects invalid UTF-8", () => {
+  const bytes = Buffer.concat([Buffer.from(csv(SAMPLE)), Buffer.from([0xff])]);
+  assert.throws(() => weeklyForecastInput(bytes), /valid UTF-8/);
+});
+
+test("the command rejects directories and oversized files", () => {
+  assertFails(command(directory), /regular file/);
+  assertFails(command(save("limit.csv", "x".repeat(16_384))), /Line 1/);
+  assertFails(command(save("large.csv", "x".repeat(16_385))), /at most 16384 bytes/);
+});
+
+test("the command rejects a named pipe without waiting", { skip: process.platform === "win32" }, () => {
+  const path = join(directory, "pipe");
+  assert.equal(spawnSync("mkfifo", [path]).status, 0);
+  assertFails(command(path), /regular file/);
+});
+
+test("command errors do not repeat input", () => {
+  const good = save("good.csv", csv(SAMPLE));
+  const attempts = [
+    [save("private.csv", csv(SAMPLE).replace("2026-01-12,38", "2026-01-12,SECRET"))],
+    [join(directory, "SECRET.csv")],
+    [good, "--seed", "SECRET"],
+    [good, "--SECRET"],
+    [good, "SECRET"],
+  ];
+  for (const args of attempts) {
+    const result = command(...args);
+    assertFails(result, /\S/);
+    assert.doesNotMatch(result.stderr, /SECRET/);
+  }
+});
+
+test("the command requires a file and whole-number options", () => {
+  assertFails(command(), /Use node weekly-counts\.mts FILE/);
+  const path = save("numbers.csv", csv(SAMPLE));
+  for (const value of ["", "1.5", "0x10", "1e2"]) {
+    assertFails(command(path, `--horizon=${value}`), /whole numbers/);
+  }
+  assertFails(command(path, "--horizon", "105"), /horizon must be an integer from 1 to 104/);
+});

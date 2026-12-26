@@ -21,7 +21,9 @@ cd typescript-sdk
 node examples/forecast/local.ts
 ```
 
-Expect `"p90":199`. The thread stops when the app exits. To keep the request, choose where the worker runs.
+Expect `"p90":199`. [Try the same forecast in your browser](https://primitive-stockroom.vercel.app/) or [run a CSV of weekly totals locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#try-a-csv-of-weekly-totals).
+
+The thread stops when the app exits. To keep the request, choose where the worker runs.
 
 - **One server with persistent disk** · [Save the forecast in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#finish-after-the-app-exits) and finish it in another process.
 - **Serverless app** · [Return 202 and check the forecast from another device](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/routes.md). Run `sh examples/check-routes.sh` from this checkout on macOS or Linux. Two approvals race, one job starts and the app reads the result after reopening. The tests use simulated HTTP and temporary SQLite.
