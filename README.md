@@ -29,7 +29,7 @@ Expect `"p90":199`. The thread stops when the app exits. To keep the request, ch
 
 [Compare three forecast examples with shadcn MCP](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/shadcn.md) in a private demo folder or [preview the project skill and routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/routes.md#try-it-in-an-existing-project) in an existing app.
 
-For hosted execution, [check the SDK job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#check-the-sdk-job-locally) before deploying. Submitting to a deployed job requires a server key and can use credit.
+[Run the same forecast in development](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#run-the-forecast-in-development). Preview the bundle, activate a reviewed version and check the credit reservation in the console before submitting.
 
 The SDK has no runtime dependencies. Run `npm test` from the repository root to exercise it against a local HTTP server and synthetic data.
 The first submission loses its reply. Check that the client sends the same key and body on retry and rejects a corrupted download. A second test shows why a single matching run cannot recover a lost receipt. For an interactive example with two browser sessions and persistent receipts, see [Next.js background jobs](https://github.com/primitivesystemsdev/nextjs-background-jobs).

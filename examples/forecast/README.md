@@ -178,3 +178,107 @@ Look for `status` set to `preview` and `mode` set to `offline`. Check that the
 file list includes `jobs/demand.ts` and the npm SDK. The preview builds the
 job without submitting it. Stop at the preview for this local check.
 The tests above check the calculation.
+
+## Run the forecast in development
+
+Use the same [forecast](jobs/forecast.ts) and [synthetic input](input.json)
+as the local test. You can stop after the preview. **Submitting a run
+reserves workspace credit.** Keep keys, device codes and IDs private.
+
+### Check the project and bundle
+
+From the SDK checkout root on macOS or Linux, use Node 24.24+ on 24.x and
+npm 11. Run each step separately. Stop on any failed check.
+
+```sh
+cd examples/forecast &&
+  npm ci --ignore-scripts &&
+  npm test
+```
+
+Stay in this directory. [Install and verify CLI 0.2.0](https://primitivesystems.dev/docs/install)
+in a separate project. Skip `init` because this folder already has a job.
+
+[Sign up](https://primitivesystems.dev/signup), verify your email and create a
+[project](https://primitivesystems.dev/console). Select development. In Settings,
+check eligibility, available credit and the workspace and project IDs. Stop
+if `forecast` is already in use.
+
+In a private shell, replace the CLI path and `PROJECT_ID`. Use a fresh
+[CLI profile](https://primitivesystems.dev/docs/cli) with only read and deploy access.
+
+```sh
+unset JOBS_API_KEY JOBS_WEB_URL
+cli=/absolute/path/to/node_modules/.bin/primitivectl
+export JOBS_API_URL=https://primitivesystems.dev JOBS_PROJECT_ID=PROJECT_ID
+"$cli" login --profile forecast-upload --project "$JOBS_PROJECT_ID" --environment development --scopes read,deploy --json
+```
+
+A pending login exits 1. Open the returned `verificationUrl` at
+`https://primitivesystems.dev/device`. Check the project, environment and
+scopes. Approve only your own `userCode`, then replace `OP_ID` below with
+the returned `operationId`.
+
+```sh
+"$cli" resume OP_ID --profile forecast-upload --wait 90 --json
+```
+
+If the status is still `pending` (exit 1), repeat the same resume command.
+Stop on denial or expiry (exit 3). Only after `approved` (exit 0), check
+the connected account.
+
+```sh
+"$cli" doctor --connect --profile forecast-upload --project "$JOBS_PROJECT_ID" --environment development --json
+```
+
+Confirm the workspace, project and development environment. Check that
+the scopes are exactly `read` and `deploy`. Use the grant expiry from the
+approved resume response.
+
+```sh
+"$cli" validate jobs/forecast.ts --profile forecast-upload --project "$JOBS_PROJECT_ID" --environment development --json &&
+  "$cli" deploy --dry-run jobs/forecast.ts --profile forecast-upload --project "$JOBS_PROJECT_ID" --environment development --json
+```
+
+Both commands build locally and report `mode: offline`. Ignore the plan ID
+and suggested command from `validate`. In the **deploy --dry-run** preview,
+check that `target` shows `https://primitivesystems.dev`, your project ID
+and `development`. Stop if anything is missing or wrong.
+
+Inspect `files`, the bundle `digest` and the [manifest](jobs/forecast.json).
+Expect `forecast`, a 120-second timeout and at most two attempts. The
+preview reserves no credit. The estimate covers 360 seconds including
+[overhead for each attempt](review.md). Only the bundle, digest, schema
+and limits will be uploaded.
+
+### Activate the reviewed version
+
+Only with permission to upload this bundle and change the active version,
+replace `DEPLOY_PLAN_ID` with the `planId` from **deploy --dry-run**.
+Use the same directory, shell and profile. Preview again if the plan
+expires (15 minutes), the grant changes or you edit any files.
+
+```sh
+"$cli" deploy --apply DEPLOY_PLAN_ID --profile forecast-upload --project "$JOBS_PROJECT_ID" --environment development --json
+```
+
+Expect `status: active`. Save `versionId` and `digest`. In [Jobs](https://primitivesystems.dev/console/jobs),
+check that the reviewed version of `forecast` is active in the same project
+and environment. Stop on any mismatch or uncertain deployment.
+
+For your SDK target, `baseUrl` is `https://primitivesystems.dev`. Use the IDs
+from Settings for `workspaceId` and `projectId`, `development` for `environment`
+and the active version ID for `versionId`. Set `maxMicroUsd` from your
+app’s budget, in millionths of a US dollar.
+
+### Review one run
+
+In Jobs, choose **Open JSON file** and select `examples/forecast/input.json`. Opening
+it uses no credit. Review the input, active version and current reservation.
+Submission uses the version active when the service accepts it. Stop if
+approval requires a guaranteed version or hard price cap.
+
+Only after the owner approves the spend, submit once. Keep the run ID and
+compare its version with the deployment. The unchanged sample should give
+`p90: 199`. If the reply is lost, check Runs first and keep the original tab.
+[A retry can start a billable run](https://primitivesystems.dev/docs/browser).
