@@ -9,7 +9,7 @@ uses Deno 2 and Web APIs. It can’t start, retry or cancel a job.
 Run this from `examples/forecast/deno` in the checkout.
 
 ```sh
-deno test --no-config --no-lock --cached-only --no-prompt read_test.ts
+deno test --no-config --no-lock --cached-only --no-prompt read_test.ts fresh_test.ts
 ```
 
 The [tests](read_test.ts) simulate the API and use the real
@@ -17,6 +17,38 @@ The [tests](read_test.ts) simulate the API and use the real
 `{"state":"succeeded","p90":199}`. Changing the saved seed without
 changing the result gives a 409. No key, permissions or package install
 are needed.
+
+## Return from another device with Fresh 2
+
+In your Fresh app, keep [fresh.ts](fresh.ts) and [read.ts](read.ts) in
+`deno/` and keep [demand.ts](../jobs/demand.ts) in a sibling `jobs/` folder.
+Use the same [store](../../forecast-store.mts) and [approval flow](../postgres.md)
+as the submitting server. Register this [route](https://usefresh.dev/docs/concepts/routing)
+after your [session middleware](https://usefresh.dev/docs/concepts/middleware)
+and before any matching catch-all.
+
+```ts
+import { freshForecast } from "./deno/fresh.ts";
+
+// Your existing middleware verifies the session and sets ctx.state.ownerId.
+app.get("/api/forecasts/:requestId", freshForecast(db.find));
+```
+
+Add `ownerId?: string` to the state type passed to `new App<State>()`.
+Registering middleware with `app.use` doesn’t extend that type. Set the
+owner only from the verified session. `db.find(ownerId, requestId)` must
+check access every time. Keep the store and read key on the server.
+Exclude this route from shared caches and preserve `private, no-store`
+when middleware wraps the response.
+
+Link to `/api/forecasts/<requestId>` from the owner’s saved forecasts.
+Use the app’s request ID from approval. On another device, sign in and
+open that same link. The handler returns 401 without an owner and
+404 for another owner’s request. Only a submitted row triggers a run lookup. A
+`submission_unknown` response means the original attempt needs reconciliation.
+
+[Route tests](fresh_test.ts) use real requests, simulated session state
+and a fake store and provider. They run without installing Fresh.
 
 ## Connect an existing authenticated GET
 
