@@ -13,4 +13,5 @@ cp examples/forecast-status.mts examples/forecast-submit.mts examples/forecast-r
 cp examples/forecast-proposal.mts examples/forecast-proposal.test.mts "$app/"
 cp examples/forecast/input.json "$app/forecast/"
 cp examples/forecast-review.mts examples/forecast-preview.mts examples/forecast-print.mts examples/forecast-print.test.mts "$app/"
-TMPDIR="$app" node --test "$app/forecast-routes.test.mts" "$app/forecast-proposal.test.mts" "$app/forecast-print.test.mts"
+cp examples/forecast-quote.mts examples/forecast-quote.test.mts "$app/"
+TMPDIR="$app" node --test "$app/forecast-quote.test.mts" "$app/forecast-routes.test.mts" "$app/forecast-proposal.test.mts" "$app/forecast-print.test.mts"
