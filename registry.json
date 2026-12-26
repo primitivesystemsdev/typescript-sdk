@@ -101,7 +101,7 @@
       "title": "Connect a Next.js app to a background worker for forecasts",
       "description": "Add forecast approval to a Next.js 16 app with sign-in and PostgreSQL. Includes the approval and status adapters, a price review helper, a React result view and an offline test. You connect the routes, session check and database.",
       "registryDependencies": [
-        "primitivesystemsdev/typescript-sdk/forecast-postgres#02eaad1860cb02c4c36ae9aa2d4f7da8bdec3226"
+        "primitivesystemsdev/typescript-sdk/forecast-postgres#812183a57ab1aa4956c54b2c8f10a5cabdc71ccf"
       ],
       "files": [
         {
