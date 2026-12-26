@@ -64,6 +64,32 @@ Keep the file and output private. Nothing is uploaded.
 To accept a CSV in an existing server app, [review the weekly totals](review.md#review-a-weekly-csv).
 The owner sees the counts and price before approving a hosted run.
 
+### Prepare a weekly forecast for Jobs
+
+In this folder on macOS or Linux, use Bash or Zsh to save the exact input
+that the local worker tested. Choose a new private directory outside the
+checkout. For your own case, use a quoted path to a non-sensitive CSV and
+the lead time you selected in Stockroom.
+
+```sh
+weekly="$(mktemp -d "$HOME/stockroom.XXXXXXXX")" &&
+  node weekly-counts.mts weeks.csv --horizon 10 --prepare "$weekly/weekly.json" &&
+  printf '%s\n' "$weekly/weekly.json"
+```
+
+Expect **484** for the ten-week sample. Keep the printed path and p90.
+The JSON file contains the counts and settings. Dates stay out of the job.
+Keep both files private. This step runs locally and sends nothing to Jobs.
+
+The directory must belong to you with no group or other access. The command
+refuses to replace a file. If it stops early, discard any incomplete output
+and start with a fresh folder. The output of `--forecast` and a Stockroom
+replay are different formats. Use only the file created by `--prepare`.
+
+[Set up the development job](#run-the-forecast-in-development) from the
+checkout root, or [review one run](#review-one-run) if your reviewed
+`forecast` version is already active in development.
+
 ### Save one request outside the checkout
 
 To continue with SQLite, start here in Bash or Zsh on macOS or Linux.
@@ -332,12 +358,19 @@ app’s budget, in millionths of a US dollar.
 
 ### Review one run
 
-In Jobs, choose **Open JSON file** and select `examples/forecast/input.json`. Opening
-it uses no credit. Review the input, active version and current reservation.
+Already have a saved app review? [Use that request ID](next.md#check-the-saved-request).
+Submitting in Jobs would create a separate run.
+
+In [Jobs](https://primitivesystems.dev/console/jobs), select `forecast`
+in development and choose **Open JSON file**.
+Select [your checked weekly file](#prepare-a-weekly-forecast-for-jobs)
+or `examples/forecast/input.json` for the original four-week sample.
+Opening the file uses no credit. Review the input, active version and current reservation.
 Submission uses the version active when the service accepts it. Stop if
 approval requires a guaranteed version or hard price cap.
 
 Only after the owner approves the spend, submit once. Keep the run ID and
-compare its version with the deployment. The unchanged sample should give
-`p90: 199`. If the reply is lost, check Runs first and keep the original tab.
+check its version against the deployment. Compare `p90` with the local
+result (199 for the original sample). If the reply is lost, check Runs
+first and keep the original tab.
 [A retry can start a billable run](https://primitivesystems.dev/docs/browser).
