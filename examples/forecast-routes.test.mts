@@ -20,10 +20,16 @@ const server = { baseUrl: "https://forecast.invalid", apiKey: "fixture" };
 const account = { workspaceId: "workspace-1", projectId: "project-1", environment: "production" };
 const proposal: Proposal = {
   payload: JSON.stringify(input), versionId: "ver_" + "a".repeat(32),
-  baseUrl: server.baseUrl, ...account, maxMicroUsd: 1200,
+  baseUrl: server.baseUrl, ...account, maxMicroUsd: 36000,
 };
 const proposalText = JSON.stringify(proposal);
 const workload = { timeoutSeconds: 120, maxAttempts: 2 };
+// Two attempts at 120 seconds plus 60 seconds of overhead each. Keep this
+// independent of the handler so a regression cannot update the fixture too.
+const prepaid = {
+  reservedSeconds: 360, costMicroUsd: 36000, maxCreditMicroUsd: 36000,
+  minimumCreditMicroUsd: 6000, microUsdPerSecond: 100, incrementalMicroUsd: 0,
+};
 const receipt: Receipt = {
   id: runId, job: "forecast", versionId: proposal.versionId, status: "queued",
   createdAt: "2026-01-01T00:00:00Z", statusUrl: "/v1/runs/" + runId,
@@ -92,6 +98,7 @@ function setup(t: TestContext, loseReply: boolean) {
   db.prepare("INSERT INTO requests VALUES (?, ?, ?, 'pending_approval', NULL)").run(orderId, shop, proposalText);
   db.close();
 
+  const quote = { ...prepaid };
   const calls: string[] = [], estimates: unknown[] = [];
   const creates: { key: string | null; body: unknown; stateAtSend: unknown }[] = [];
   let accepted: ForecastInput | undefined;
@@ -112,7 +119,7 @@ function setup(t: TestContext, loseReply: boolean) {
     }
     if (call === "POST /v1/estimates") {
       estimates.push(await request.json());
-      return Response.json({ reservedSeconds: 240, costMicroUsd: 1200, maxCreditMicroUsd: 1200, incrementalMicroUsd: 0 });
+      return Response.json(quote);
     }
     if (call === createCall) {
       // A separate connection sees only committed data.
@@ -137,7 +144,7 @@ function setup(t: TestContext, loseReply: boolean) {
     }
     throw new Error("Unexpected request: " + call);
   });
-  return { connect, calls, estimates, creates, finish };
+  return { connect, calls, estimates, creates, finish, quote };
 }
 
 const submit = (owner: string, store: Store): Promise<Response> => submitForecast(owner, orderId, store, server);
@@ -150,6 +157,20 @@ async function expectReply(response: Response, status: number, body: { state: st
 }
 
 const expectedCreate = { key: orderId, body: { input }, stateAtSend: "submission_unknown" };
+
+test("a different reservation or higher price stops approval before the claim", async t => {
+  const { connect, quote, creates } = setup(t, false);
+  const { store, row } = connect();
+  for (const change of [
+    { reservedSeconds: 240 }, { reservedSeconds: 361 },
+    { costMicroUsd: 36001 }, { maxCreditMicroUsd: 36001 },
+  ]) {
+    Object.assign(quote, prepaid, change);
+    await expectReply(await submit(shop, store), 409, { state: "review_required" });
+    assert.equal(row(shop, orderId)?.state, "pending_approval");
+    assert.deepEqual(creates, []);
+  }
+});
 
 test("concurrent approvals create one run, readable after reopening the database", async t => {
   const { connect, calls, estimates, creates, finish } = setup(t, false);

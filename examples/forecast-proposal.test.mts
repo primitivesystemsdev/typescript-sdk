@@ -11,7 +11,7 @@ const secret = "fixture-secret";
 const input = { history: [42, 38, 51, 47], horizon: 4, trials: 5000, seed: 7 };
 const account = { workspaceId: "workspace-1", projectId: "project-1", environment: "production" };
 const target: ForecastTarget = {
-  baseUrl: "https://forecast.invalid", ...account, versionId: "ver_" + "a".repeat(32), maxMicroUsd: 5000,
+  baseUrl: "https://forecast.invalid", ...account, versionId: "ver_" + "a".repeat(32), maxMicroUsd: 36000,
 };
 const workload = { timeoutSeconds: 120, maxAttempts: 2 };
 const ME = "GET /v1/me", JOBS = "GET /v1/jobs", ESTIMATE = "POST /v1/estimates";
@@ -35,7 +35,8 @@ function setup(t: TestContext, changes: Changes = {}) {
     if (call === ESTIMATE) {
       estimates.push(await request.json());
       return Response.json({
-        reservedSeconds: 240, costMicroUsd: 900, maxCreditMicroUsd: 1200, incrementalMicroUsd: 0, ...changes.quote,
+        reservedSeconds: 360, costMicroUsd: 36000, maxCreditMicroUsd: 36000,
+        minimumCreditMicroUsd: 6000, microUsdPerSecond: 100, incrementalMicroUsd: 0, ...changes.quote,
       });
     }
     throw new Error("Unexpected request: " + call);
@@ -54,7 +55,7 @@ async function expectProblem(result: Promise<unknown>, code: ProposalProblem) {
   });
 }
 
-for (const [costMicroUsd, maxCreditMicroUsd] of [[900, 1200], [1200, 900], [0, 0]] as const) {
+for (const [costMicroUsd, maxCreditMicroUsd] of [[36000, 36000], [900, 1200], [1200, 900], [0, 0]] as const) {
   test(`cost ${costMicroUsd} and credit ${maxCreditMicroUsd} set the shared approval cap`, async t => {
     const { client, calls, estimates } = setup(t, { quote: { costMicroUsd, maxCreditMicroUsd } });
     const payload = JSON.stringify(input), { versionId } = target;
@@ -78,10 +79,10 @@ const stops: Stop[] = [
   { name: "a key that can run jobs", me: { scopes: ["read", "run"] }, code: "target_rejected", calls: [ME] },
   { name: "another active version", version: { id: "ver_" + "c".repeat(32) }, code: "version_rejected", calls: [ME, JOBS] },
   { name: "changed settings", version: { timeoutSeconds: 300 }, code: "version_rejected", calls: [ME, JOBS] },
-  { name: "a cost over budget", quote: { costMicroUsd: 5001 }, code: "quote_rejected", calls: [ME, JOBS, ESTIMATE] },
-  { name: "a credit over budget", quote: { maxCreditMicroUsd: 5001 }, code: "quote_rejected", calls: [ME, JOBS, ESTIMATE] },
+  { name: "a cost over budget", quote: { costMicroUsd: 36001 }, code: "quote_rejected", calls: [ME, JOBS, ESTIMATE] },
+  { name: "a credit over budget", quote: { maxCreditMicroUsd: 36001 }, code: "quote_rejected", calls: [ME, JOBS, ESTIMATE] },
   { name: "a missing maximum credit", quote: { maxCreditMicroUsd: undefined }, code: "quote_rejected", calls: [ME, JOBS, ESTIMATE] },
-  { name: "a quote for other work", quote: { reservedSeconds: 120 }, code: "quote_rejected", calls: [ME, JOBS, ESTIMATE] },
+  { name: "a quote missing the per-attempt overhead", quote: { reservedSeconds: 240 }, code: "quote_rejected", calls: [ME, JOBS, ESTIMATE] },
   { name: "an identity failure", failAt: ME, code: "unavailable", calls: [ME] },
   { name: "a version failure", failAt: JOBS, code: "unavailable", calls: [ME, JOBS] },
   { name: "a quote failure", failAt: ESTIMATE, code: "unavailable", calls: [ME, JOBS, ESTIMATE] },

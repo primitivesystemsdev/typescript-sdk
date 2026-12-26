@@ -1,7 +1,7 @@
 // Check the target and price, then build a proposal for the owner to review. Submits nothing.
 import type { Jobs } from "@primitivesystemsdev/sdk";
 import { parseForecastInput } from "./forecast/jobs/demand.ts";
-import type { Proposal } from "./forecast-submit.mts";
+import { forecastHoldSeconds, type Proposal } from "./forecast-submit.mts";
 
 // Pass a server-side Jobs client with a read-only key and retries: 0.
 export type ForecastReader = Pick<Jobs, "baseUrl" | "me" | "estimate"> & {
@@ -72,7 +72,7 @@ export async function prepareForecast(
     const { timeoutSeconds, maxAttempts } = version;
     const { reservedSeconds, costMicroUsd, maxCreditMicroUsd } =
       await client.estimate({ timeoutSeconds, maxAttempts });
-    if (reservedSeconds !== timeoutSeconds * maxAttempts ||
+    if (reservedSeconds !== forecastHoldSeconds(timeoutSeconds, maxAttempts) ||
         !within(costMicroUsd, budget) || !within(maxCreditMicroUsd, budget))
       throw new ProposalError("quote_rejected");
 

@@ -6,6 +6,18 @@ deploying a version you trust. A read-only key is enough for the quote.
 The app sends only the timeout and attempt count to the estimate endpoint.
 The forecast input stays in the app.
 
+The [estimate endpoint](https://primitivesystems.dev/openapi.json) includes
+60 seconds of overhead for each possible attempt. With two attempts of
+120 seconds each, the quote covers **360 seconds**. At 100 micro-USD per
+second the maximum prepaid hold would be $0.036000. Show the actual quote
+to the owner and keep the app's spending limit in place.
+
+If you copied the earlier example, update both
+[forecast-proposal.mts](../forecast-proposal.mts) and
+[forecast-submit.mts](../forecast-submit.mts) together. The earlier check
+expected 240 seconds and rejected a valid quote. Keep your stored requests.
+Look up any prior approval by its original ID before deciding what to do next.
+
 ## Try it offline
 
 In the SDK checkout on macOS or Linux with Node 24.24+ on 24.x, run
