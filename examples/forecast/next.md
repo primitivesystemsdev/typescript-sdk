@@ -13,27 +13,27 @@ before approving. The browser only needs your app's request ID.
 Already have forecast files? Skip the installer and [check what to copy](#keep-your-existing-files).
 
 Start with a clean npm 11 project that uses shadcn and React 19.
-Use Node 24.24+ on the 24.x line. Check that
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Check that
 `examples/primitive-forecast/` is unused and the project has no dependency on
 `@primitivesystemsdev/sdk`. Review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1),
-[the registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/dc74709d19831ab443bcb7c9e778165470c8ec68/registry.json) and its two pinned registry dependencies.
+[the registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/f9ef17fd0cfbd1505278f7304ed6bdf687e382e4/registry.json) and its two pinned registry dependencies.
 Preview the changes from the app root in Bash or Zsh.
 
 ```sh
-npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#dc74709d19831ab443bcb7c9e778165470c8ec68' --dry-run
+npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#f9ef17fd0cfbd1505278f7304ed6bdf687e382e4' --dry-run
 ```
 
 Expect **18 files and one npm dependency**. The files include the server
 handlers, PostgreSQL store, price review, React view and tests. If the
 preview matches, run the install command below. It
-copies them and installs SDK 0.2.3. It leaves the routes unmounted and the
+copies them and installs SDK 0.2.4. It leaves the routes unmounted and the
 SQL unapplied. Review the package and lockfile changes afterward.
 
 ```sh
-npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#dc74709d19831ab443bcb7c9e778165470c8ec68' --yes
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#f9ef17fd0cfbd1505278f7304ed6bdf687e382e4' --yes
 ```
 
-From that project root, run these checks with Node 24.24 on the 24.x line.
+From that project root, run these checks.
 They use temporary storage and simulated replies.
 
 ```sh
