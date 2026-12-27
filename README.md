@@ -40,9 +40,9 @@ The first submission loses its reply. Check that the client sends the same key a
 
 ## Add a private CSV recovery test to an existing Node app
 
-What happens if the worker accepts a report and the app never gets the run ID? Try this in a standalone npm project on macOS or Linux with Node 24.20+ on the 24.x line, npm 11 and Git. You can use a plain Node project without React, a shadcn configuration or a Primitive account.
+What happens if the worker accepts a report and the app never gets the run ID? Try this in a standalone npm project on macOS or Linux with npm 11 and Git. Use Node 24.20+ on 24.x or 26.15.1+ on 26.x. You can use a plain Node project without React, a shadcn configuration or a Primitive account.
 
-Review the [GitHub registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/registry.json), [server helpers](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) and [test](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-recovery.test.mjs) first. Start with a clean working tree, no existing Primitive dependency and an unused `examples/primitive-report/` path. The command installs SDK 0.2.3, updates the npm manifest and lockfile and copies the two files and MIT license.
+Review the [GitHub registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/registry.json), [server helpers](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) and [test](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-recovery.test.mjs) first. Start with a clean working tree, no existing Primitive dependency and an unused `examples/primitive-report/` path. The command installs SDK 0.2.4, updates the npm manifest and lockfile and copies the two files and MIT license.
 
 ```sh
 npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/typescript-sdk/report-recovery --yes &&
