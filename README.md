@@ -1,10 +1,10 @@
 # Primitive TypeScript SDK
 
-Return a durable run ID from a server route and let the user collect their report later. This TypeScript SDK targets Node 24. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Deploy separately with the console or CLI.
+Return a durable run ID from a server route and let the user collect their report later. Use Node 24.20.0 or later on 24.x, or Node 26.15.1 or later on 26.x. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Deploy separately with the console or CLI.
 
 **Adding your first background job to Next.js?** [Preview the 18 files with shadcn](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md#add-the-example) and run 36 tests offline. The example saves an approved forecast in PostgreSQL so the owner can check it from another device. The installer leaves your routes and database alone.
 
-**Checking a saved result?** [Read the run once and verify that snapshot](#how-do-i-check-the-same-result-i-just-read) with SDK 0.2.3.
+**Checking a saved result?** [Read the run once and verify that snapshot](#how-do-i-check-the-same-result-i-just-read) with SDK 0.2.3 or later.
 
 **Serving a report from a TypeScript route?** Version 0.2.2 fixes the types for `new Response(bytes)` and `new Blob([bytes])` after a download. An app using 0.2.1 can upgrade without changing its request or retry logic.
 
@@ -12,7 +12,7 @@ Return a durable run ID from a server route and let the user collect their repor
 
 ## Try it without credentials
 
-Run a forecast in a worker thread with Node 24.20+ on the 24.x line.
+Run a forecast in a worker thread on either supported Node version.
 The example lives in the repository. No npm install or API key is needed.
 
 ```sh
@@ -81,10 +81,10 @@ matching SHA-256 line. Check the file counts, targets and dependencies in
 
 ## Install in an application
 
-For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/sdk), install the SDK on the server and use the imports below.
+For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/sdk), install the SDK on the server and use the imports below. Version 0.2.4 adds Node 26 support with the same runtime and TypeScript declarations as 0.2.3.
 
 ```sh
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.3
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.4
 ```
 
 **Writing your first worker in a CommonJS app?** [Run the forecast job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#run-the-job-in-a-commonjs-app) without changing the app’s package type. Keep the entry at `jobs/NAME.ts` with a matching `jobs/NAME.json` for the CLI. A successful bundle preview alone does not test the local import.
@@ -95,7 +95,7 @@ The signed 0.2.0 archive matches the npm 0.2.0 runtime and declarations. The 0.2
 
 ## What happens if the chat closes after approval?
 
-In the app where you installed the SDK, review and save [approved-forecast.test.mts](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/approved-forecast.test.mts) with the `.mts` extension. Use Node 24.20+ on the 24.x line.
+In the app where you installed the SDK, review and save [approved-forecast.test.mts](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/approved-forecast.test.mts) with the `.mts` extension.
 
 ```sh
 node --test approved-forecast.test.mts
@@ -112,12 +112,12 @@ The fixture uses one project, one version and a simulated result. [Run the calcu
 
 ## Can I try the published SDK without the CLI?
 
-Yes. Start in a separate directory with Node 24.20+ on the 24.x line and npm 11 or 12. This uses the **published SDK** with the actual price comparison job, a local HTTP server and temporary SQLite databases. No project key or credit is needed.
+Yes. The examples repository requires Node 24.20+ on the 24.x line. Start in a separate directory with npm 11 or 12. This uses the **published SDK** with the actual price comparison job, a local HTTP server and temporary SQLite databases. No project key or credit is needed.
 
 ```sh
 git clone https://github.com/primitivesystemsdev/examples.git
 cd examples
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.3
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.4
 node --test examples/accept-prices.test.mjs
 ```
 
@@ -164,15 +164,15 @@ Save the returned receipt ID against the authenticated owner’s request before 
 
 Save the original action, scope, input and key together before the first send. For an intentional replay, save the source run ID and a separate key for that action. Use `jobs.runs.replay(sourceId, replayKey)` with the original pair only to recover that replay. Never replay to recover a missing create receipt. Interruption or cancellation of the local wait can also leave acceptance unknown.
 
-SDK versions 0.2.1 through 0.2.3 report `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
+SDK versions 0.2.1 through 0.2.4 report `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
 
-SDK versions 0.2.0 through 0.2.3 allow two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
+SDK versions 0.2.0 through 0.2.4 allow two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
 
 ### Can I find a run by submission key?
 
 No. `runs.list` searches history. Build a new object with only the [filters](index.d.ts) you need, such as `await jobs.runs.list({ job: "report" })`. Never pass your saved request. In 0.2.0 extra fields can put private inputs or keys in the URL, and passing a `URLSearchParams` object can leave the search unfiltered.
 
-SDK versions 0.2.1 through 0.2.3 accept a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
+SDK versions 0.2.1 through 0.2.4 accept a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
 
 ## Retrieve a result
 
@@ -180,7 +180,7 @@ After checking application ownership of the requested run, poll `jobs.runs.get(i
 
 ### How do I check the same result I just read?
 
-In 0.2.3, use `runs.snapshot` when you need both the output and the
+In 0.2.3 and 0.2.4, use `runs.snapshot` when you need both the output and the
 execution evidence. It reads the run once. Keep the snapshot on the server
 for this request. Pass the receipt saved for the authorized owner in the
 original project and environment.
@@ -225,7 +225,7 @@ A run can stay `succeeded` after its files expire. Check the selected file’s `
 
 If verification reports `UNVERIFIED`, read the original run again. A missing file alone cannot establish expiry. Check any saved copy against the expected contents. Starting another run can use more credit.
 
-SDK versions 0.2.1 through 0.2.3 include both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
+SDK versions 0.2.1 through 0.2.4 include both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
 
 ## Worker contract
 
