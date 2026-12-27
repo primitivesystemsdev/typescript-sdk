@@ -90,7 +90,8 @@ once. A quote can change before you save a review.
 The `forecast-nextjs` item includes both files below. If you installed
 `forecast-postgres`, add them from the same SDK checkout.
 Review [forecast-proposal.mts](../forecast-proposal.mts) and save it beside
-`forecast-submit.mts` in `examples/primitive-forecast/`. Use SDK 0.2.3.
+`forecast-submit.mts` in `examples/primitive-forecast/`. Use SDK 0.2.4.
+Existing Node 24 projects can keep SDK 0.2.3.
 
 [forecast-review.mts](../forecast-review.mts) goes in that same folder.
 Here's the function it provides.
