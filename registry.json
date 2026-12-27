@@ -101,7 +101,7 @@
       "title": "Connect a Next.js app to a background worker for forecasts",
       "description": "Add forecast approval to a Next.js 16 app with sign-in and PostgreSQL. Includes the approval and status adapters, a price review helper, a React result view and an offline test. You connect the routes, session check and database.",
       "registryDependencies": [
-        "primitivesystemsdev/typescript-sdk/forecast-postgres#812183a57ab1aa4956c54b2c8f10a5cabdc71ccf"
+        "primitivesystemsdev/typescript-sdk/forecast-postgres#89b3cc874851b20b6b2376bcf90e88a0c52306e9"
       ],
       "files": [
         {
@@ -150,7 +150,7 @@
           "target": "~/examples/primitive-forecast/forecast-proposal.test.mts"
         }
       ],
-      "docs": "Run node --test examples/primitive-forecast/*.test.mts on Node 24.24 (24.x) to check the routes and status client offline. For an existing Next.js 16 app with React 19 and PostgreSQL, follow https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md to connect the pool and session. Review the SQL separately. This item leaves your app routes, schema and keys alone."
+      "docs": "Run node --test examples/primitive-forecast/*.test.mts on Node 24.24+ on 24.x or 26.15.1+ on 26.x to check the routes and status client offline. For an existing Next.js 16 app with React 19 and PostgreSQL, follow https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md to connect the pool and session. Review the SQL separately. This item leaves your app routes, schema and keys alone."
     }
   ]
 }
