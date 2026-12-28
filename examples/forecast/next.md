@@ -10,17 +10,23 @@ before approving. The browser only needs your app's request ID.
 
 ## Add the example
 
-Already have forecast files? Skip the installer and [check what to copy](#keep-your-existing-files).
+Already have forecast files? Skip the installer. [Try the local forecast](#forecast-four-weeks-of-sales)
+or [check what to copy](#keep-your-existing-files).
 
-Start with a clean npm 11 project that uses shadcn and React 19.
+Start with a clean npm 11 project that uses shadcn, TypeScript and React 19.
+If `components.json` sets `"tsx": false`, shadcn renames `demand.ts` to
+`demand.js` but leaves the `.ts` imports unchanged. Keep your app’s settings.
+[Create a private demo folder](shadcn.md#start-in-a-private-demo-folder),
+then return here to preview and test this revision in that folder.
+
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Check that
 `examples/primitive-forecast/` is unused and the project has no dependency on
 `@primitivesystemsdev/sdk`. Review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1),
-[the registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/f9ef17fd0cfbd1505278f7304ed6bdf687e382e4/registry.json) and its two pinned registry dependencies.
+[the registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/7be977238425be2fa5eb7e381ed07a56724c5ade/registry.json) and its two pinned registry dependencies.
 Preview the changes from the app root in Bash or Zsh.
 
 ```sh
-npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#f9ef17fd0cfbd1505278f7304ed6bdf687e382e4' --dry-run
+npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#7be977238425be2fa5eb7e381ed07a56724c5ade' --dry-run
 ```
 
 Expect **18 files and one npm dependency**. The files include the server
@@ -30,7 +36,7 @@ copies them and installs SDK 0.2.4. It leaves the routes unmounted and the
 SQL unapplied. Review the package and lockfile changes afterward.
 
 ```sh
-npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#f9ef17fd0cfbd1505278f7304ed6bdf687e382e4' --yes
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#7be977238425be2fa5eb7e381ed07a56724c5ade' --yes
 ```
 
 From that project root, run these checks.
@@ -40,22 +46,53 @@ They use temporary storage and simulated replies.
 node --test examples/primitive-forecast/*.test.mts
 ```
 
-Expect 36 passing tests. Then [create the table](postgres.md#create-the-table)
+Expect 38 passing tests.
+
+## Forecast four weeks of sales
+
+Both shops sold 300 units over four weeks. How much stock would cover
+the next four weeks in 90% of the simulations?
+
+From the app root, review the installed `forecast/jobs/demand.ts` under
+`examples/primitive-forecast/`. If it’s missing or renamed, stop and check
+the install preview. This runs only that calculation, without a network
+request, database, account or charge.
+
+```sh
+node --input-type=module <<'JS'
+import { forecast } from "./examples/primitive-forecast/forecast/jobs/demand.ts";
+for (const history of [[75, 75, 75, 75], [40, 60, 90, 110]]) {
+  const { p10, p50, p90 } = await forecast({ history, horizon: 4, trials: 1000, seed: 41 });
+  console.log(p10, p50, p90);
+}
+JS
+```
+
+Each simulation samples four weeks from the shop’s history with replacement.
+The 10th, 50th and 90th percentiles are `300 300 300` for the first shop
+and `230 300 370` for the second. The median is the same. Covering the
+90th percentile takes 70 more units at the second shop.
+
+Stop here for a local check. To connect the app, [create the table](postgres.md#create-the-table)
 in a disposable database and try the connection there. The example uses
 `pg` and `@types/pg` 8.23.1. Install them if your project needs them.
 
 ## Keep your existing files
 
 If you already have the [PostgreSQL example](postgres.md), keep your store
-and the saved requests. Compare `forecast-submit.mts` and, if present,
-`forecast-proposal.mts` with [the updated quote checks](review.md).
-Update both together if your copy still expects a 240-second reservation.
-Keep any changes you made for your own authorization and budget.
+and the saved requests. Check earlier approvals by their original IDs.
+Compare `forecast-submit.mts` and `forecast-review.mts` together. The
+review now imports `forecastShortfalls` from the submit handler. For a
+copy that expects a 240-second reservation, also update
+[`forecast-proposal.mts`](review.md). Keep your authorization and budget checks.
 
 Copy [forecast-wire.mts](../forecast-wire.mts) as `wire.mts` and
 [forecast-next.mts](../forecast-next.mts) beside `forecast-store.mts`.
 For the cost step, use the [review helper](review.md#add-the-review-to-your-app).
-Compare your local edits with the [pinned file list](https://github.com/primitivesystemsdev/typescript-sdk/blob/dc74709d19831ab443bcb7c9e778165470c8ec68/registry.json).
+For the file list, choose
+[the current example](https://github.com/primitivesystemsdev/typescript-sdk/blob/7be977238425be2fa5eb7e381ed07a56724c5ade/registry.json),
+[the previous GitHub install](https://github.com/primitivesystemsdev/typescript-sdk/blob/f9ef17fd0cfbd1505278f7304ed6bdf687e382e4/registry.json)
+or [registry-v1.0.1](https://github.com/primitivesystemsdev/typescript-sdk/blob/dc74709d19831ab443bcb7c9e778165470c8ec68/registry.json).
 The [React view](#reopen-the-forecast-in-react) is optional. If you only
 have the two routes, [add the PostgreSQL files first](postgres.md).
 
