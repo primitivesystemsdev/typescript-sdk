@@ -17,7 +17,7 @@ For a new worker, find the slow calculation. Check the measured duration, deadli
 Keep fast work in the request. For longer work, use the first option that fits.
 
 1. **Existing worker.** Use it if it meets the deadline.
-2. **One persistent server.** [Save requests in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/blob/ef4d9c70baadb54b241151c04c29f0f914de7ae6/examples/forecast/README.md#finish-after-the-app-exits) on private, durable disk and run a separate worker process. A worker thread stops with the app and loses unfinished work.
+2. **One persistent server.** [Save requests in SQLite](https://github.com/primitivesystemsdev/typescript-sdk/blob/785d27e3d4d99276487f76ef59581c2dcd40726b/examples/forecast/README.md#finish-after-the-app-exits) on private, durable disk and run a separate worker process. A worker thread stops with the app and loses unfinished work.
 3. **Serverless, temporary disk, no worker.** Consider a hosted Primitive job for a bounded, pure TypeScript calculation with small JSON input. It has no outbound network access. Choose another runtime for live databases, external APIs or native binaries.
 
 The steps below cover only option 3.
@@ -30,7 +30,7 @@ On macOS or Linux, use Git and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Only the
 scratch=$(mktemp -d) && cd "$scratch" &&
 git clone --no-checkout https://github.com/primitivesystemsdev/typescript-sdk.git sdk &&
 cd sdk &&
-git checkout --detach 131514f3d660f6adfbf971fad7f250224785603c
+git checkout --detach 785d27e3d4d99276487f76ef59581c2dcd40726b
 ```
 
 Review `examples/check-routes.sh`, the tests it runs, both handlers and `examples/forecast/jobs/demand.ts`. Then run this from the checkout root.
@@ -39,29 +39,33 @@ Review `examples/check-routes.sh`, the tests it runs, both handlers and `example
 sh examples/check-routes.sh
 ```
 
-Expect 34 passing tests. Simultaneous approvals create one run. After reopening, the owner reads 199 units and another owner gets a 404. A lost reply stays `submission_unknown` with no second send. A quote over budget stops the review. HTTP is simulated.
+Expect 41 passing tests. Simultaneous approvals create one run. After reopening, the owner reads 199 units and another owner gets a 404. A lost reply stays `submission_unknown` with no second send. An over-budget quote or a short balance blocks approval. HTTP is simulated.
 
 ## 4. Save requests in the app
 
-If the app already has forecast files, skip the installer and [keep the saved requests](https://github.com/primitivesystemsdev/typescript-sdk/blob/131514f3d660f6adfbf971fad7f250224785603c/examples/forecast/next.md#keep-your-existing-files).
+Existing files? Skip installation and [keep saved requests](https://github.com/primitivesystemsdev/typescript-sdk/blob/785d27e3d4d99276487f76ef59581c2dcd40726b/examples/forecast/next.md#keep-your-existing-files).
 
-For a fresh shadcn install, use npm 11 and shadcn 4.24.1. To compare all three items in MCP, search for `forecast` in `primitivesystemsdev/typescript-sdk#f9ef17fd0cfbd1505278f7304ed6bdf687e382e4`. Keep the CLI pinned even if the generated command uses `latest`. Preview one item with `--dry-run` and check for `@primitivesystemsdev/sdk@0.2.4` as the only new dependency. Install only with permission.
+Use npm 11 and shadcn 4.24.1 in a clean TypeScript project without the SDK. If `components.json` has `"tsx": false`, use a private demo with `"tsx": true` to keep `demand.ts`. Leave the app unchanged.
 
-**Next.js 16 App Router.** For a clean app with React 19, sign-in and PostgreSQL, [review the complete example](https://github.com/primitivesystemsdev/typescript-sdk/blob/131514f3d660f6adfbf971fad7f250224785603c/examples/forecast/next.md#add-the-example). With no Primitive SDK installed, use `primitivesystemsdev/typescript-sdk/forecast-nextjs#f9ef17fd0cfbd1505278f7304ed6bdf687e382e4`. Expect 18 files under `examples/primitive-forecast/` and no conflicts. Run `node --test examples/primitive-forecast/*.test.mts` and expect 36 passing tests. [Connect the session and routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/131514f3d660f6adfbf971fad7f250224785603c/examples/forecast/next.md#connect-the-server) and [keep the result view read-only](https://github.com/primitivesystemsdev/typescript-sdk/blob/131514f3d660f6adfbf971fad7f250224785603c/examples/forecast/next.md#reopen-the-forecast-in-react). Skip the other installs and use the included review helper.
+In MCP, search for `forecast` in `primitivesystemsdev/typescript-sdk#7be977238425be2fa5eb7e381ed07a56724c5ade`. Keep these pins. Preview one item with `--dry-run`. Require no conflicts and only `@primitivesystemsdev/sdk@0.2.4` as a new dependency. Install only with permission.
 
-**Other TypeScript apps.** In a clean project with no Primitive SDK, follow the [shadcn setup](https://github.com/primitivesystemsdev/typescript-sdk/blob/131514f3d660f6adfbf971fad7f250224785603c/examples/forecast/routes.md#add-the-example-with-shadcn). Use `primitivesystemsdev/typescript-sdk/forecast-postgres#f9ef17fd0cfbd1505278f7304ed6bdf687e382e4` in both commands. Expect nine files. Compare them with the checkout and run `node --test examples/primitive-forecast/forecast-routes.test.mts`. Expect three passes.
+**Next.js 16 App Router** with React 19, sign-in and PostgreSQL. [Install and test](https://github.com/primitivesystemsdev/typescript-sdk/blob/785d27e3d4d99276487f76ef59581c2dcd40726b/examples/forecast/next.md#add-the-example) `primitivesystemsdev/typescript-sdk/forecast-nextjs#7be977238425be2fa5eb7e381ed07a56724c5ade`. Expect 18 files and 38 passes from `node --test examples/primitive-forecast/*.test.mts`. The two shops give 300 and 370 units at p90 offline. Follow the same guide to connect the server and read-only view. Skip other installs.
 
-**Without shadcn.** In a clean project, review the dependencies and lockfile, add `@primitivesystemsdev/sdk@0.2.4` and copy the `forecast-routes` and `forecast-postgres` files to their `registry.json` targets. Leave existing SDK installs and files alone.
+**Other TypeScript apps.** In both [shadcn commands](https://github.com/primitivesystemsdev/typescript-sdk/blob/785d27e3d4d99276487f76ef59581c2dcd40726b/examples/forecast/routes.md#add-the-example-with-shadcn), use `primitivesystemsdev/typescript-sdk/forecast-postgres#7be977238425be2fa5eb7e381ed07a56724c5ade` in place of the routes item. Expect nine files. Run `node --test examples/primitive-forecast/forecast-routes.test.mts` and expect four passes.
 
-Follow the [PostgreSQL store](https://github.com/primitivesystemsdev/typescript-sdk/blob/131514f3d660f6adfbf971fad7f250224785603c/examples/forecast/postgres.md) to review and apply the SQL in an empty, disposable database, run its two-connection check and save the `forecastApp` adapter. For another durable database, implement `pending`, `claim`, `record` and `find` to the same rules. `claim` must atomically recheck approval and commit `submission_unknown` before sending.
+**Without shadcn.** In a clean project, review the dependencies and lockfile, add `@primitivesystemsdev/sdk@0.2.4` and copy the `forecast-routes` and `forecast-postgres` files to their `registry.json` targets. Leave existing SDK installs and files alone. Run the four route tests.
+
+Follow the [PostgreSQL store](https://github.com/primitivesystemsdev/typescript-sdk/blob/785d27e3d4d99276487f76ef59581c2dcd40726b/examples/forecast/postgres.md) to review and apply the SQL in an empty, disposable database, run its two-connection check and save the `forecastApp` adapter. For another durable database, implement `pending`, `claim`, `record` and `find` to the same rules. `claim` must atomically recheck approval and commit `submission_unknown` before sending.
 
 ## 5. Review, approve and read
 
-Check the installed handlers together. Two 120-second attempts include 60 seconds of overhead each, for 360 reserved seconds. If a copy still checks for 240, [compare both helpers](https://github.com/primitivesystemsdev/typescript-sdk/blob/131514f3d660f6adfbf971fad7f250224785603c/examples/forecast/review.md) before continuing. Keep the app's credit ceiling and current request IDs. Read the existing status before considering a new approval.
+The Next.js item includes the review. Add any missing `examples/forecast-proposal.mts` and `examples/forecast-review.mts` from the checkout beside `forecast-submit.mts`. If review or submit lacks `forecastShortfalls`, compare all three with the [checked source](https://github.com/primitivesystemsdev/typescript-sdk/blob/785d27e3d4d99276487f76ef59581c2dcd40726b/examples/forecast/review.md#add-the-review-to-your-app) and update them together. Keep existing IDs, permissions and credit limits.
 
-If missing, copy `examples/forecast-proposal.mts` beside `forecast-submit.mts` and add the helper from the [cost review](https://github.com/primitivesystemsdev/typescript-sdk/blob/131514f3d660f6adfbf971fad7f250224785603c/examples/forecast/review.md). Take the owner from the session and check permission on every request.
+Two 120-second attempts with 60 seconds of overhead each need 360 seconds. Check workspace credit and remaining project budget before saving and again before claiming. These checks reserve nothing. A shortfall stops review with `quote_rejected` or approval with `review_required`. Stop on missing usage (`unavailable`). Reading a saved result needs no new credit.
 
-1. `createForecastReview` saves a proposal under a server-issued ID. Show its destination, version, escaped input, limits, cost and maximum credit.
+Take the owner from the session and check permission on every request.
+
+1. `createForecastReview` saves a proposal under a server-issued ID. Show its destination, version, escaped input, limits, cost, maximum credit and the shared cap.
 2. After confirmation, `POST /forecasts/:id/approve` calls `approve(owner, id)`. Block cross-site requests. In the Next.js app the path starts with `/api`. A 202 means the receipt is saved. The job can still be running.
 3. In a fresh request, `GET /forecasts/:id` calls `status(owner, id)`. Add the same `/api` prefix in Next.js. Back off while it runs and stop on a terminal state. Show `p90` only on `succeeded`.
 
