@@ -53,7 +53,7 @@ test("a lost approval reply leads to reads of the same ID, even after reopening"
   assert.equal(approval, undefined);
   assert.equal(approved, 1);
   assert.ok(dropped);
-  assert.equal(status.data?.state, "running");
+  assert.equal(status?.data?.state, "running");
   ready = true;
   const reopened = savedForecast(id, session.signal, browser);
   const { data } = await reopened.read();
@@ -79,9 +79,32 @@ test("a rejected approval stays visible even when a later read succeeds", async 
   const { approval, status } = await client.approveOnce();
   assert.equal(approval?.response.status, 409);
   assert.equal(approval?.error?.state, "review_required");
-  assert.equal(status.data?.state, "pending_approval");
+  assert.equal(status?.data?.state, "pending_approval");
   await assert.rejects(client.approveOnce(), /already attempted/);
   assert.deepEqual(calls, ["POST", "GET"]);
+});
+
+test("a lost first read preserves the approval reply and only the read is repeated", async () => {
+  for (const [code, state] of [[202, "submitted"], [409, "mismatch"]] as const) {
+    const calls: string[] = [];
+    const client = savedForecast(id, new AbortController().signal, {
+      location: { origin },
+      async fetch(request) {
+        calls.push(request.method);
+        if (request.method === "POST") return Response.json({ state }, { status: code });
+        assert.equal(request.url, origin + "/api/forecasts/" + id);
+        if (calls.length === 2) throw new TypeError("Lost status reply");
+        return Response.json({ state: code === 202 ? "running" : "mismatch" });
+      },
+    });
+    const { approval, status } = await client.approveOnce();
+    assert.equal(approval?.response.status, code);
+    assert.equal((approval?.data ?? approval?.error)?.state, state);
+    assert.equal(status, undefined);
+    await assert.rejects(client.approveOnce(), /already attempted/);
+    assert.equal((await client.read()).data?.state, code === 202 ? "running" : "mismatch");
+    assert.deepEqual(calls, ["POST", "GET", "GET"]);
+  }
 });
 
 test("switching accounts during approval prevents a follow-up read", async () => {

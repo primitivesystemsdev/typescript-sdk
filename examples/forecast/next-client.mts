@@ -30,7 +30,14 @@ export function savedForecast(id: string, session: AbortSignal, browser: Browser
     const approval = await api.POST("/api/forecasts/{id}/approve", {
       params: { path, header: { "x-forecast-intent": "approve" } }, signal: deadline(),
     }).catch(() => undefined);
-    return { approval, status: await read() };
+    try {
+      return { approval, status: await read() };
+    } catch (error) {
+      session.throwIfAborted();
+      if (!approval) throw error;
+      // A failed status check doesn't undo the reply to the approval.
+      return { approval, status: undefined };
+    }
   }
   return { read, approveOnce };
 }
