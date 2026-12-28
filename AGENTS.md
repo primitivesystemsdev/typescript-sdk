@@ -5,6 +5,8 @@ Start with the app's existing worker if it meets the deadline.
 - On **one persistent server**, [save requests in SQLite](examples/forecast/README.md#finish-after-the-app-exits) when the app and a separate worker share the same private, durable disk. A worker thread stops with the app.
 - On **Vercel Functions or another serverless host with temporary disk**, skip the local SQLite generator. Keep requests, owners and run IDs in durable application storage. For a bounded, self-contained calculation, [test the hosted job locally](examples/forecast/README.md#check-the-sdk-job-locally). A hosted Primitive job has no outbound network access. Choose another runtime if the job needs a live database, an external API or native binaries.
 
+Already submitted a development forecast? [Check the saved run from a fresh terminal](examples/forecast/README.md#read-a-saved-run-in-a-fresh-terminal) with its original input, run ID and version ID. If you lost the receipt, reconcile it in Runs before doing anything else.
+
 ## Try the SDK offline
 
 From the checkout root on macOS or Linux with Node 24.24+ on 24.x, run
