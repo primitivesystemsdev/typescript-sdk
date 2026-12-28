@@ -384,6 +384,42 @@ result (199 for the original sample). If the reply is lost, check Runs
 first and keep the original tab.
 [A retry can start a billable run](https://primitivesystems.dev/docs/browser).
 
+### Read a saved run in a fresh terminal
+
+Keep the original input file, run ID and approved version ID together.
+If you lost the receipt, stop here and reconcile the request in Runs.
+A new submission can cost credit.
+
+From `examples/forecast` in a reviewed checkout, test the
+[reader](read-result.mjs) offline with Node 24.24+ on 24.x.
+
+```sh
+node --test read-result.test.mjs
+```
+
+With permission to read this development project, open a private server
+shell. Set `JOBS_WORKSPACE_ID` and `JOBS_PROJECT_ID` from Settings,
+`JOBS_FORECAST_RUN` to the saved run ID and `JOBS_FORECAST_VERSION` to
+the version approved for that run, even if a newer version is active.
+Inject a project key scoped to `read` alone as `JOBS_READ_KEY` through
+your secret manager. Keep keys out of commands and chat.
+
+Pass the exact input you submitted. For the original sample, run
+
+```sh
+node read-result.mjs --development input.json
+```
+
+This uses the checkout’s SDK. The job’s pinned SDK lacks `runs.snapshot`.
+The reader checks the account, run and execution evidence with GETs to
+`https://primitivesystems.dev`. It prints the six values only when they
+match the local calculation. Expect `"p90":199` for the original sample.
+The comparison cannot prove which input file was submitted.
+
+Exit 1 means check the same run later. On exit 2, check the target,
+saved receipt and result availability in Jobs. Keep any saved copy if
+the hosted output has expired.
+
 ### Compare all six values
 
 Two results can agree on the stock target and disagree on the median.

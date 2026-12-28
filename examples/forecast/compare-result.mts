@@ -60,13 +60,19 @@ function parseResult(value: unknown): ForecastResult {
   return value as ForecastResult;
 }
 
+export function localForecast(inputPath: string): Promise<ForecastResult> {
+  return forecast(parseForecastInput(readJson(inputPath)));
+}
+
+export function matchesForecast(expected: ForecastResult, output: unknown): boolean {
+  const actual = parseResult(output);
+  return FIELDS.every((name) => actual[name] === expected[name]);
+}
+
 async function run(args: string[]): Promise<boolean> {
   const [inputPath, outputPath] = args;
   if (args.length !== 2 || !inputPath || !outputPath) throw new TypeError("wrong arguments");
-  const input = parseForecastInput(readJson(inputPath));
-  const actual = parseResult(readJson(outputPath));
-  const expected = await forecast(input);
-  return FIELDS.every((name) => actual[name] === expected[name]);
+  return matchesForecast(await localForecast(inputPath), readJson(outputPath));
 }
 
 if (import.meta.main) {
