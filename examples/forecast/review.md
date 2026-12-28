@@ -100,19 +100,22 @@ once. A quote can change before you save a review.
 
 ## Add the review to your app
 
-The `forecast-nextjs` item includes both files below. If you installed
-`forecast-postgres`, add them from the same SDK checkout.
-Review [forecast-proposal.mts](../forecast-proposal.mts) and save it beside
-`forecast-submit.mts` in `examples/primitive-forecast/`. Use SDK 0.2.4.
-Existing Node 24 projects can keep SDK 0.2.3.
+The `forecast-nextjs` item includes the review files. For `forecast-postgres`,
+add [forecast-proposal.mts](../forecast-proposal.mts) and
+[forecast-review.mts](../forecast-review.mts) beside
+[forecast-submit.mts](../forecast-submit.mts) in `examples/primitive-forecast/`.
+Use SDK 0.2.4. Existing Node 24 projects can keep SDK 0.2.3.
 
-[forecast-review.mts](../forecast-review.mts) goes in that same folder.
-Here's the function it provides.
+Check for `forecastShortfalls` in both the review and submit files. If either
+lacks it, compare the three files with this checkout and update them together.
+Keep your authorization checks and saved requests.
+
+Here's the review helper.
 
 ```ts
 import type { Jobs } from "@primitivesystemsdev/sdk";
-import { prepareForecast, type ForecastTarget } from "./forecast-proposal.mts";
-import type { Proposal } from "./forecast-submit.mts";
+import { prepareForecast, ProposalError, type ForecastTarget } from "./forecast-proposal.mts";
+import { forecastHoldSeconds, forecastShortfalls, type Proposal } from "./forecast-submit.mts";
 
 type App = { propose(owner: string, proposal: Proposal): Promise<{ id: string; proposal: Proposal }> };
 type Labels = { workspace: string; project: string; environment: string };
@@ -122,8 +125,11 @@ export async function createForecastReview(
   app: App, readJobs: Jobs, target: ForecastTarget, labels: Labels, owner: string, input: unknown,
 ) {
   const { proposal, review } = await prepareForecast(readJobs, target, input);
-  const { id, proposal: saved } = await app.propose(owner, proposal);
   const { costMicroUsd, maxCreditMicroUsd, timeoutSeconds, maxAttempts } = review;
+  const shortfalls = await forecastShortfalls(readJobs, forecastHoldSeconds(timeoutSeconds, maxAttempts));
+  if (!shortfalls) throw new ProposalError("unavailable");
+  if (shortfalls.length) throw new ProposalError("quote_rejected");
+  const { id, proposal: saved } = await app.propose(owner, proposal);
   if (fields.some(field => saved[field] !== proposal[field]) ||
       review.payload !== saved.payload || review.versionId !== saved.versionId ||
       Math.max(costMicroUsd, maxCreditMicroUsd) !== saved.maxMicroUsd)
@@ -191,8 +197,11 @@ attempt and maximum attempts. Show the quoted cost, maximum credit and the
 shared cap. Divide micro-USD by 1,000,000 for US dollars. Keep six decimals.
 
 The shared cap is the larger of the two amounts. Each must fit under it when
-the owner approves. The estimate reserves nothing. A version or price can
-change between the last check and submission.
+the owner approves. The app checks both balances before saving the review
+and again before claiming the request. If either is short at approval,
+the handler returns `review_required` without claiming the request.
+Check Usage and the saved request. Never retry approval automatically.
+These checks reserve nothing. Version, price and balances can change.
 
 Only after the owner confirms, send the saved ID to the
 [approval route](routes.md#wire-up-two-routes). Protect the POST against

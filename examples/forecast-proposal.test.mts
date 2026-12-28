@@ -6,6 +6,8 @@ import { Jobs } from "@primitivesystemsdev/sdk";
 import {
   prepareForecast, ProposalError, type ForecastTarget, type ProposalProblem,
 } from "./forecast-proposal.mts";
+import { createForecastReview } from "./forecast-review.mts";
+import type { Proposal } from "./forecast-submit.mts";
 
 const secret = "fixture-secret";
 const input = { history: [42, 38, 51, 47], horizon: 4, trials: 5000, seed: 7 };
@@ -16,7 +18,7 @@ const target: ForecastTarget = {
 const workload = { timeoutSeconds: 120, maxAttempts: 2 };
 const ME = "GET /v1/me", JOBS = "GET /v1/jobs", ESTIMATE = "POST /v1/estimates";
 
-type Changes = { me?: object; version?: object; quote?: object; failAt?: string };
+type Changes = { me?: object; version?: object; quote?: object; usage?: object; failAt?: string };
 
 function setup(t: TestContext, changes: Changes = {}) {
   const calls: string[] = [], estimates: unknown[] = [];
@@ -32,6 +34,7 @@ function setup(t: TestContext, changes: Changes = {}) {
       const version = { name: "forecast", id: target.versionId, active: true, ...workload, ...changes.version };
       return Response.json({ items: [{ name: "forecast", activeVersionId: version.id, versions: [version] }] });
     }
+    if (call === "GET /v1/usage") return Response.json(changes.usage);
     if (call === ESTIMATE) {
       estimates.push(await request.json());
       return Response.json({
@@ -67,6 +70,31 @@ for (const [costMicroUsd, maxCreditMicroUsd] of [[36000, 36000], [900, 1200], [1
     assert.deepEqual(estimates, [workload]); // The payload never leaves the app.
   });
 }
+
+test("check both balances with the read key before saving an owner's request", async t => {
+  const usage = { availableSeconds: 359, remainingProjectSeconds: 360 };
+  const { client, calls } = setup(t, { usage });
+  const saved: string[] = [];
+  const app = {
+    async propose(owner: string, proposal: Proposal) {
+      saved.push(owner);
+      return { id: "order-1", proposal };
+    },
+  };
+  const labels = { workspace: "Store", project: "Stock", environment: account.environment };
+  const review = () => createForecastReview(app, client, target, labels, "shop", input);
+  await expectProblem(review(), "quote_rejected");
+  usage.availableSeconds = 360;
+  usage.remainingProjectSeconds = 359;
+  await expectProblem(review(), "quote_rejected");
+  usage.remainingProjectSeconds = NaN;
+  await expectProblem(review(), "unavailable");
+  assert.deepEqual(saved, []);
+  usage.remainingProjectSeconds = 360;
+  assert.equal((await review()).id, "order-1");
+  assert.deepEqual(saved, ["shop"]);
+  assert.deepEqual(calls, Array(4).fill([ME, JOBS, ESTIMATE, "GET /v1/usage"]).flat());
+});
 
 type Stop = Changes & {
   name: string; code: ProposalProblem; calls: string[]; target?: Partial<ForecastTarget>; input?: unknown;
