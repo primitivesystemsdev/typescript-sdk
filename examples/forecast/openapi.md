@@ -23,7 +23,7 @@ demo="$(mktemp -d "${TMPDIR:-/tmp}/forecast.XXXXXXXX")" &&
   node --test forecast-openapi.test.mts forecast/next-client.test.mts
 ```
 
-Expect ten passing tests. In the client test the owner approves one request. The simulated browser drops the 202 reply. A GET returns `running`. A fresh client checks the same ID and sees `succeeded` with a p90 of 484 units. No worker runs in this test.
+Expect eleven passing tests. In the client test the owner approves one request. The simulated browser drops the 202 reply. A GET returns `running`. A fresh client checks the same ID and sees `succeeded` with a p90 of 484 units. No worker runs in this test.
 
 ## Connect an existing page
 
@@ -37,6 +37,7 @@ const client = savedForecast(review.id, session.signal);
 
 // Bind only to the owner's explicit approval click. Disable the button first.
 async function onApprove() {
+  // Either reply can be missing. Never turn a failed check into a second POST.
   const { approval, status } = await client.approveOnce();
   return { approval, status };
 }
@@ -51,4 +52,6 @@ async function checkAgain() {
 
 **Approval can consume credit.** Show the [exact saved input and cost](review.md) first. Preserve the server-issued ID. The browser supplies the required Origin header. Keep automatic retries off. The one-click guard lasts only for this client instance. The store still needs to enforce ownership and claim the request once.
 
-Inspect the HTTP status and body together. A missing `approval` reply, an exception while checking or `submission_unknown` leaves acceptance uncertain. Continue with spaced reads of the same ID only. A pending approval can still be in flight. [Reconcile a missing receipt](next.md#check-the-saved-request) before considering new work. Generated types don't validate response bodies at runtime.
+If the first GET fails after a reply to the POST, `status` is undefined. Keep `approval` and read its HTTP status and body together. With 202 and `submitted`, the app saved the receipt. With 409 and `mismatch`, the run may still use credit. Use **Check again** for the same ID.
+
+If both replies are lost, `approveOnce()` throws. A missing `approval` or `submission_unknown` leaves acceptance uncertain. Continue with spaced reads of the same ID only. A pending approval can still be in flight. [Reconcile a missing receipt](next.md#check-the-saved-request) before considering new work. Generated types don't validate response bodies at runtime.

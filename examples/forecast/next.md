@@ -133,7 +133,7 @@ export const GET = forecastStatusRoute(forecastOptions).GET;
 
 ## Approve with one click
 
-If your app already generates TypeScript types from OpenAPI, [use the two-route contract and try dropping the first reply](openapi.md). For a plain fetch client, keep reading.
+Using OpenAPI? [Try losing the 202 Accepted reply or the first status check](openapi.md) with a typed client. For a plain fetch client, keep reading.
 
 Put this in a separate browser file. Pass the UUID saved with the proposal.
 Serve the page and routes from the same origin. Don't add CORS headers.
