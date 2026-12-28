@@ -35,7 +35,7 @@ const receipt: Receipt = {
   createdAt: "2026-01-01T00:00:00Z", statusUrl: "/v1/runs/" + runId,
 };
 const createCall = "POST /v1/jobs/forecast/runs";
-const checkCalls = ["GET /v1/jobs", "GET /v1/me", "POST /v1/estimates"];
+const checkCalls = ["GET /v1/jobs", "GET /v1/me", "POST /v1/estimates", "GET /v1/usage"];
 
 type Row = { state: SavedForecast["state"]; run_id: string | null; proposal: string };
 type Connection = ReturnType<typeof openStore>;
@@ -99,6 +99,7 @@ function setup(t: TestContext, loseReply: boolean) {
   db.close();
 
   const quote = { ...prepaid };
+  const usage = { availableSeconds: 360, remainingProjectSeconds: 360 };
   const calls: string[] = [], estimates: unknown[] = [];
   const creates: { key: string | null; body: unknown; stateAtSend: unknown }[] = [];
   let accepted: ForecastInput | undefined;
@@ -121,6 +122,7 @@ function setup(t: TestContext, loseReply: boolean) {
       estimates.push(await request.json());
       return Response.json(quote);
     }
+    if (call === "GET /v1/usage") return Response.json(usage);
     if (call === createCall) {
       // A separate connection sees only committed data.
       const observer = new DatabaseSync(file, { readOnly: true });
@@ -144,7 +146,7 @@ function setup(t: TestContext, loseReply: boolean) {
     }
     throw new Error("Unexpected request: " + call);
   });
-  return { connect, calls, estimates, creates, finish, quote };
+  return { connect, calls, estimates, creates, finish, quote, usage };
 }
 
 const submit = (owner: string, store: Store): Promise<Response> => submitForecast(owner, orderId, store, server);
@@ -172,8 +174,29 @@ test("a different reservation or higher price stops approval before the claim", 
   }
 });
 
+test("a short or unknown balance leaves the same proposal pending without a claim", async t => {
+  const { connect, usage, creates } = setup(t, false);
+  const { store, row } = connect();
+  const claim = t.mock.method(store, "claim");
+  usage.remainingProjectSeconds = 359;
+  await expectReply(await submit(shop, store), 409, { state: "review_required" });
+  usage.remainingProjectSeconds = 360;
+  usage.availableSeconds = 359;
+  await expectReply(await submit(shop, store), 409, { state: "review_required" });
+  usage.availableSeconds = NaN;
+  await expectReply(await submit(shop, store), 503, { state: "unavailable" });
+  assert.equal(claim.mock.callCount(), 0);
+  assert.deepEqual(creates, []);
+  assert.deepEqual({ ...row(shop, orderId) },
+    { state: "pending_approval", run_id: null, proposal: proposalText });
+
+  usage.availableSeconds = 360;
+  await expectReply(await submit(shop, store), 202, { state: "submitted" });
+  assert.deepEqual(creates, [expectedCreate]);
+});
+
 test("concurrent approvals create one run, readable after reopening the database", async t => {
-  const { connect, calls, estimates, creates, finish } = setup(t, false);
+  const { connect, calls, estimates, creates, finish, usage } = setup(t, false);
   const first = connect(), second = connect();
   await expectReply(await submit("other", first.store), 404, { state: "not_found" });
   await expectReply(await read("other", first), 404, { state: "not_found" });
@@ -206,6 +229,7 @@ test("concurrent approvals create one run, readable after reopening the database
   await expectReply(await read("other", reopened), 404, { state: "not_found" });
   assert.deepEqual([...calls].sort(), [...checkCalls, ...checkCalls, createCall].sort());
   const callsBeforeRead = calls.length;
+  usage.availableSeconds = usage.remainingProjectSeconds = 0; // Reads do not need a new hold.
   await expectReply(await read(shop, reopened), 200, { state: "running" });
   reopened.db.close();
   await finish(); // Simulate the worker after all app connections have closed.

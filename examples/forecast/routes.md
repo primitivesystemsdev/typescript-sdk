@@ -144,8 +144,9 @@ ID. Keep the API origin, project keys, approved input and run ID on the server.
    against your expected target and scopes before use. Give the approval
    route a server key with just `read` and `run`. Give the status route a
    separate `read` key and construct its `Jobs` client with `retries: 0`.
-   The example uses two seconds per approval API call. Allow for all four
-   calls and database writes in your request budget.
+   This checkout allows two seconds per approval API call. Budget for up to
+   five calls including the usage check, plus database writes. Reading a
+   saved run needs no new credit check.
 4. After approval, read the app’s GET route. Back off while the run is
    queued or running. Stop on terminal states. If a response gets lost,
    reopen the same request. Avoid automatic POST retries.
