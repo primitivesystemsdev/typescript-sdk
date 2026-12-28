@@ -64,6 +64,9 @@ reviewed. In a trusted server shell, supply these values for that project.
 | `JOBS_MAX_MICRO_USD` | A whole number of millionths of a dollar. For example, `40000` limits each quoted amount to $0.04. |
 | `JOBS_READ_KEY` | A key scoped to that development project with only `read` access |
 
+In the development project, open **Settings → API keys** and choose
+**Read only**. The command rejects keys with additional permissions.
+
 Inject the key through your secret manager. Keep it out of shell history,
 chat, logs and client code. Leave run and deploy keys out of this shell.
 From the root of a reviewed SDK checkout on macOS or Linux with Node
@@ -75,14 +78,24 @@ sh examples/read-forecast-price.sh --development
 
 The [command](../forecast-quote.mts) checks your account and the active
 `forecast` version. It sends only the timeout and attempt count to
-`POST /v1/estimates`. It validates the sample input locally and displays
-the project, version, total hold, current quote and maximum credit.
-There is no request ID. It saves nothing and reserves no credit.
+`POST /v1/estimates`. It validates the sample input locally and reads
+`GET /v1/usage` with the same key. The terminal shows the project,
+version, total hold, current quote and maximum credit.
+
+The workspace (`availableSeconds`) and project (`remainingProjectSeconds`)
+each need at least 360 seconds for this forecast. If either is short,
+the command prints the quote, names the limit and exits 1. Check Usage.
+If the project budget is short, ask the workspace owner to review the cap.
+Adding workspace credit won’t raise that cap.
+
+A passing check reserves nothing. There is no request ID. Other runs can
+use the credit and other quotas still apply. Recheck before approval.
 
 On `target_rejected`, check IDs, origin, environment and key scope.
 On `version_rejected`, check the active deployment and its limits.
 On `quote_rejected`, review the amounts and budget before continuing.
-If the service is unavailable, stop and check it later. Each request runs
+On `unavailable`, check key validity and project access before retrying.
+If the service is down, wait until it recovers. Each request runs
 once. A quote can change before you save a review.
 
 ## Add the review to your app

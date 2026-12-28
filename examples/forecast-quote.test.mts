@@ -6,7 +6,9 @@ import { developmentPrice } from "./forecast-quote.mts";
 const origin = "https://primitivesystems.dev";
 const line = (method: string, path: string) => method + " " + new URL(path, origin).href;
 const ME = line("GET", "/v1/me"), JOBS = line("GET", "/v1/jobs"), ESTIMATE = line("POST", "/v1/estimates");
-const steps = [ME, JOBS, ESTIMATE];
+const USAGE = line("GET", "/v1/usage");
+const steps = [ME, JOBS, ESTIMATE, USAGE];
+const enough = { availableSeconds: 360, remainingProjectSeconds: 360 };
 
 const apiKey = "fixture-read-only-key";
 const account = { workspaceId: "workspace-1", projectId: "project-1", environment: "development" };
@@ -19,7 +21,7 @@ const env = {
 };
 const price = (changes: NodeJS.ProcessEnv = {}) => developmentPrice(args, { ...env, ...changes });
 
-function setup(t: TestContext, { scopes = ["read"], limitAt = "" } = {}) {
+function setup(t: TestContext, { scopes = ["read"], limitAt = "", usage = enough } = {}) {
   const sent: { call: string; headers: unknown; redirect: string; body: unknown }[] = [];
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     const request = new Request(url, init);
@@ -35,6 +37,7 @@ function setup(t: TestContext, { scopes = ["read"], limitAt = "" } = {}) {
       const version = { name: "forecast", id: versionId, active: true, ...workload };
       return Response.json({ items: [{ name: "forecast", activeVersionId: versionId, versions: [version] }] });
     }
+    if (call === USAGE) return Response.json(usage);
     if (call === ESTIMATE)
       return Response.json({ reservedSeconds: 360, costMicroUsd: 36000, maxCreditMicroUsd: 36000, incrementalMicroUsd: 0 });
     throw new Error("Unexpected request: " + call);
@@ -42,9 +45,10 @@ function setup(t: TestContext, { scopes = ["read"], limitAt = "" } = {}) {
   return { sent, calls: () => sent.map(s => s.call) };
 }
 
-test("a price sends two reads and the run limits, nothing else", async t => {
+test("a price sends three reads and the run limits, nothing else", async t => {
   const { sent } = setup(t);
-  const result = await price();
+  const { quote: result, shortfalls } = await price();
+  assert.deepEqual(shortfalls, []);
   assert.match(result, /^Unsaved forecast estimate/);
   assert.ok(result.includes("Current quote: $0.036000"));
   assert.ok(result.includes("Total hold: 360 seconds"));
@@ -55,7 +59,33 @@ test("a price sends two reads and the run limits, nothing else", async t => {
     { call: ME, headers, redirect: "error", body: "" },
     { call: JOBS, headers, redirect: "error", body: "" },
     { call: ESTIMATE, headers: { ...headers, "content-type": "application/json" }, redirect: "error", body: workload },
+    { call: USAGE, headers, redirect: "error", body: "" },
   ]);
+});
+
+for (const [workspace, project, missing] of [
+  [359, 360, ["workspace credit"]],
+  [360, 359, ["project budget"]],
+  [0, 0, ["workspace credit", "project budget"]],
+] as const) {
+  test(`show the maximum but flag a shortfall at ${workspace}/${project} seconds`, async t => {
+    const { calls } = setup(t, { usage: { availableSeconds: workspace, remainingProjectSeconds: project } });
+    const { quote, shortfalls } = await price();
+    assert.ok(quote.includes("Maximum credit: $0.036000"));
+    assert.deepEqual(shortfalls, missing);
+    assert.deepEqual(calls(), steps);
+  });
+}
+
+test("an incomplete or invalid usage response cannot confirm the hold", async t => {
+  const usage = { ...enough };
+  setup(t, { usage });
+  Reflect.deleteProperty(usage, "remainingProjectSeconds");
+  await assert.rejects(price(), { code: "unavailable" });
+  for (const value of [NaN, -1, 360.5]) {
+    usage.remainingProjectSeconds = value;
+    await assert.rejects(price(), { code: "unavailable" });
+  }
 });
 
 for (const [index, limitAt] of steps.entries()) {
@@ -94,5 +124,5 @@ test("stop at the first mismatch and never silently increase the budget", async 
   await assert.rejects(price({ JOBS_WORKSPACE_ID: "another" }), { code: "target_rejected" });
   await assert.rejects(price({ JOBS_FORECAST_VERSION: "ver_" + "b".repeat(32) }), { code: "version_rejected" });
   await assert.rejects(price({ JOBS_MAX_MICRO_USD: "35999" }), { code: "quote_rejected" });
-  assert.deepEqual(calls(), [ME, ME, JOBS, ...steps]);
+  assert.deepEqual(calls(), [ME, ME, JOBS, ME, JOBS, ESTIMATE]);
 });
