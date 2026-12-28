@@ -33,7 +33,20 @@ export function forecastHoldSeconds(timeoutSeconds: number, maxAttempts: number)
   return (timeoutSeconds + 60) * maxAttempts;
 }
 
-// Recheck the target and price. Neither is locked between these reads and submission.
+// Missing or invalid usage cannot establish whether a new hold fits.
+export async function forecastShortfalls(reader: Pick<Jobs, "usage">, hold: number) {
+  const usage = await reader.usage().catch(() => null);
+  if (!usage || ![usage.availableSeconds, usage.remainingProjectSeconds].every(
+    seconds => Number.isSafeInteger(seconds) && seconds >= 0,
+  )) return undefined;
+
+  const shortfalls: string[] = [];
+  if (usage.availableSeconds < hold) shortfalls.push("workspace credit");
+  if (usage.remainingProjectSeconds < hold) shortfalls.push("project budget");
+  return shortfalls;
+}
+
+// Recheck before claiming. Another request can use the balance before submission.
 async function ready(jobs: Jobs, approved: Proposal) {
   const { baseUrl, workspaceId, projectId, environment, versionId, maxMicroUsd } = approved;
   if (jobs.baseUrl !== baseUrl || !workspaceId || !projectId || !environment ||
@@ -53,10 +66,13 @@ async function ready(jobs: Jobs, approved: Proposal) {
 
   const { timeoutSeconds, maxAttempts } = version;
   const quote = await jobs.estimate({ timeoutSeconds, maxAttempts });
-  return quote.reservedSeconds === forecastHoldSeconds(timeoutSeconds, maxAttempts) &&
-    [quote.costMicroUsd, quote.maxCreditMicroUsd].every(
-      n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= maxMicroUsd,
-    );
+  if (quote.reservedSeconds !== forecastHoldSeconds(timeoutSeconds, maxAttempts) ||
+      ![quote.costMicroUsd, quote.maxCreditMicroUsd].every(
+        n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= maxMicroUsd,
+      )) return false;
+  const shortfalls = await forecastShortfalls(jobs, quote.reservedSeconds);
+  if (!shortfalls) throw new Error("Usage unavailable");
+  return shortfalls.length === 0;
 }
 
 // Call only from an authenticated, authorized approval POST. The server issued

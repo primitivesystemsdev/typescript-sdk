@@ -1,7 +1,7 @@
 // A separate, opt-in price check for the reviewed development version.
 import { readFile } from "node:fs/promises";
 import { Jobs } from "@primitivesystemsdev/sdk";
-import { forecastHoldSeconds } from "./forecast-submit.mts";
+import { forecastHoldSeconds, forecastShortfalls } from "./forecast-submit.mts";
 import { formatForecastReview } from "./forecast-print.mts";
 import { prepareForecast, ProposalError } from "./forecast-proposal.mts";
 
@@ -30,14 +30,8 @@ export async function developmentPrice(args: string[], env: NodeJS.ProcessEnv) {
 
   // A quote can fit the app's ceiling while the project or workspace is short.
   const hold = forecastHoldSeconds(review.timeoutSeconds, review.maxAttempts);
-  const usage = await reader.usage().catch(() => null);
-  if (!usage || ![usage.availableSeconds, usage.remainingProjectSeconds].every(
-    seconds => Number.isSafeInteger(seconds) && seconds >= 0,
-  )) throw new ProposalError("unavailable");
-
-  const shortfalls: string[] = [];
-  if (usage.availableSeconds < hold) shortfalls.push("workspace credit");
-  if (usage.remainingProjectSeconds < hold) shortfalls.push("project budget");
+  const shortfalls = await forecastShortfalls(reader, hold);
+  if (!shortfalls) throw new ProposalError("unavailable");
   const quote = formatForecastReview({
     ...review, id: null, input: proposal.payload, sharedCapMicroUsd: proposal.maxMicroUsd,
     destination: { workspace: workspaceId, project: projectId, environment: proposal.environment },
