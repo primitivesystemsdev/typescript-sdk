@@ -186,18 +186,18 @@ can reject the `import` in `forecast.ts` even when the CLI builds the job.
 Keep the `.ts` extension for the CLI. Copy [jobs/package.json](jobs/package.json)
 too. It makes the job files ES modules while the app stays CommonJS.
 
-Use a development copy of your app with **no existing `jobs/` path**.
+Use Node 24.20+ on 24.x or 26.15.1+ on 26.x with npm 11 on macOS or Linux.
+Start in a development copy of your app with **no existing `jobs/` path**.
 If the versions below conflict with your app, start in a fresh npm project.
-Run from its root on macOS or Linux. Point `src` at this example in your
-reviewed SDK checkout. These commands add the published SDK and Zod to
-your app and update its npm lockfile.
+From the app root, point `src` at this example in your reviewed SDK checkout.
+These commands install the SDK and Zod and update your npm lockfile.
 
 ```sh
 src=$(cd "/path/to/typescript-sdk/examples/forecast" && pwd) &&
   mkdir jobs &&
   cp "$src/jobs/package.json" "$src/jobs/demand.ts" \
     "$src/jobs/forecast.ts" "$src/jobs/forecast.json" jobs/ &&
-  npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.3 zod@4.6.7 &&
+  npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.4 zod@4.6.7 &&
   node --input-type=module -e '
     import { readFileSync } from "node:fs";
     import job from "./jobs/forecast.ts";
@@ -205,6 +205,11 @@ src=$(cd "/path/to/typescript-sdk/examples/forecast" && pwd) &&
     console.log(await job.run(input, { signal: AbortSignal.timeout(5000) }));
   ' < "$src/input.json"
 ```
+
+If an earlier install stopped at `EBADENGINE` for SDK 0.2.3, it may have
+already copied the four job files. Compare them with the reviewed originals
+in `$src/jobs`. Only if all four match, keep `jobs/` and resume at
+`npm install` in the same shell with `src` still set.
 
 Expect `p90: 199` with the original sample. This forecast only uses the
 cancellation signal from the job context. It runs locally without a key.
