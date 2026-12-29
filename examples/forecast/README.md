@@ -181,6 +181,9 @@ cancellation. Nothing is submitted or deployed.
 
 ## Run the job in a CommonJS app
 
+Does your route return a file? [Compare a streaming CSV with your original
+export](../report/README.md#use-the-sdk-already-in-your-app) using your installed SDK.
+
 A new `npm init -y` app can have `"type": "commonjs"`. In that app, Node
 can reject the `import` in `forecast.ts` even when the CLI builds the job.
 Keep the `.ts` extension for the CLI. Copy [jobs/package.json](jobs/package.json)

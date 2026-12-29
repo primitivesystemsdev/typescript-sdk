@@ -9,6 +9,11 @@ Already submitted a development forecast? [Check the saved run from a fresh term
 
 ## Try the SDK offline
 
+For a CSV export that times out, [compare the streamed file](examples/report/README.md)
+with `sh examples/check-report.sh` from this checkout. Expect 424,052 bytes for
+the sample. With your own calculation, use a synthetic input and compare
+the exact bytes against the original export before deciding where to run it.
+
 From the checkout root on macOS or Linux with Node 24.24+ on 24.x, run
 `sh examples/check-approval.sh`. No install, API key or server is needed.
 The [two tests](examples/approved-forecast.test.mts) use this SDK with simulated
