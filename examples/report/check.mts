@@ -20,7 +20,24 @@ export async function digest(data: Content): Promise<Fingerprint> {
   return { bytes, sha256: hash.digest("hex") };
 }
 
+// The manifest sees the submitted fields, before the parser can rename or drop them.
+// Only check the top-level keys here. The parser still owns the value checks.
+function checkFields(value: unknown, schema: {
+  type: string; required?: string[]; properties?: object; additionalProperties?: boolean;
+}) {
+  if (schema.type !== "object" || !value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("Expected an input object matching jobs/report.json");
+  for (const field of schema.required ?? []) {
+    if (!Object.hasOwn(value, field))
+      throw new Error(`jobs/report.json requires input field ${JSON.stringify(field)}`);
+  }
+  if (schema.additionalProperties === false &&
+      Object.keys(value).some(field => !Object.hasOwn(schema.properties ?? {}, field)))
+    throw new Error("Input has a field not allowed by jobs/report.json");
+}
+
 export async function compare(value: unknown, expected: Fingerprint, signal: AbortSignal) {
+  checkFields(value, manifest.inputSchema);
   const input = job.input.parse(value);
   const { name, timeoutSeconds, maxAttempts } = job;
   assert.deepEqual({ name, timeoutSeconds, maxAttempts }, {

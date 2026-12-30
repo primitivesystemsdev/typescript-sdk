@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import test from "node:test";
-import { compare } from "./check.mts";
+import { compare, digest } from "./check.mts";
 import sample from "./input.json" with { type: "json" };
 import job from "./jobs/report.ts";
 import { availability } from "./jobs/slots.ts";
@@ -15,9 +15,20 @@ test("the job stages the original November export and rejects changed bytes", as
   await assert.rejects(compare(sample, expected(), signal), /CSV differs/);
 });
 
-test("only the reviewed input shape reaches the calculation", () => {
+test("only the reviewed input shape reaches the calculation", async t => {
   for (const value of [null, { ...sample, extra: true }, { ...sample, accountId: "else" },
     { ...sample, month: "2026-13" }]) assert.throws(() => job.input.parse(value));
+
+  // A changed parser can still produce November's exact bytes from a renamed field.
+  const parsed = job.input.parse(sample);
+  const parser = t.mock.method(job.input, "parse", () => parsed);
+  const expected = await digest([...availability(sample.month)].join(""));
+  const signal = new AbortController().signal;
+  await assert.rejects(compare({ accountId: sample.accountId, period: sample.month }, expected, signal),
+    /jobs\/report\.json requires input field "month"/);
+  await assert.rejects(compare({ ...sample, period: sample.month }, expected, signal),
+    /field not allowed by jobs\/report\.json/);
+  assert.equal(parser.mock.callCount(), 0);
 });
 
 test("cancellation while writing stops the stream", async () => {
