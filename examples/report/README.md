@@ -87,12 +87,34 @@ node --test report-check/review.test.mts
 A 120-second attempt plus a 60-second start allowance gives a 180-second
 hold. The fixture quotes $0.018. A changed CSV stops before any HTTP.
 
-Use an approved development deployment of `report`. If you need one, run
-the [CLI](https://primitivesystems.dev/docs/cli) from `report-check/` with
-esbuild available to the project. Keep the three files in `jobs/` together.
-Validate `jobs/report.ts` first, review the bundle and get approval before
-uploading to a project where `report` is unused. Save the active version ID
-and bundle digest. Stop if activation is uncertain.
+Already have an approved development deployment of `report`? Skip this
+build. Otherwise use Node 24.24+ on 24.x and npm 11. Set `cli` to the full
+path of `primitivectl` from a [verified CLI 0.2.0](https://primitivesystems.dev/docs/install)
+install outside your app. Local tests can use the parent app’s SDK, but
+the bundler rejects that import. From the app folder, with permission to
+download dependencies, install both packages inside `report-check/`.
+
+```sh
+(
+  cd report-check &&
+  test -x "${cli:?Set cli to the full path of primitivectl}" &&
+  npm install --prefix . --workspaces=false --ignore-scripts --include=optional \
+    --save-exact @primitivesystemsdev/sdk@0.2.4 esbuild@0.28.2 &&
+  "$cli" validate jobs/report.ts --json
+)
+```
+
+Stop at `status: preview`, `mode: offline`. Ignore the suggested apply
+command. Check `files` for the SDK and all three `jobs/` files. Expect
+`timeoutSeconds: 120`, `maxAttempts: 1` and `reservedSeconds: 180`.
+Nothing was uploaded or reserved.
+
+Before uploading, review a separate [deploy preview](https://primitivesystems.dev/docs/cli)
+from `report-check/` with the same `digest` and limits. Confirm the
+development project, check that `report` is unused and get approval to
+upload and activate. Stop if activation is uncertain. From the
+`status: active` result, save `versionId` and the matching `digest` as
+`bundleDigest` for the check below.
 
 With permission to read that project, call [reviewReport](review.mts)
 from a trusted, one-off server script outside the request. It reruns your
