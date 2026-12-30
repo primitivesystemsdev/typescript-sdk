@@ -9,7 +9,7 @@ import manifest from "./jobs/report.json" with { type: "json" };
 type Content = Parameters<JobContext["artifacts"]["put"]>[1];
 type Fingerprint = { bytes: number; sha256: string };
 
-async function digest(data: Content): Promise<Fingerprint> {
+export async function digest(data: Content): Promise<Fingerprint> {
   const hash = createHash("sha256");
   let bytes = 0;
   const parts = typeof data === "string" || data instanceof Uint8Array ? [data] : data;
