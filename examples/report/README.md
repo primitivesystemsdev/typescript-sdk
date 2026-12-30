@@ -7,10 +7,17 @@ Keep a fast export in the request.
 
 ## Compare a file before deciding
 
-From the SDK checkout on macOS or Linux with Node 24.24+ on 24.x or
-26.15.1+ on 26.x, review and run the [local check](../check-report.sh).
-It uses the checkout’s SDK and a temporary directory. No install, key,
-listener or hosted call.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. No install or account needed.
+
+**Want a file you can open?** [Download sdk-report.zip](https://github.com/primitivesystemsdev/typescript-sdk/releases/download/csv-report-550cd7b7/sdk-report.zip)
+and check its SHA-256 against [SHA256SUMS](https://github.com/primitivesystemsdev/typescript-sdk/releases/download/csv-report-550cd7b7/SHA256SUMS).
+Extract outside your app, review the code and run `node save.mjs` in
+`sdk-report/`. It saves 21,504 synthetic rows and a header in `report.csv`
+and refuses to replace an existing file.
+
+**Already have a checkout?** On macOS or Linux, review and run the
+[local check](../check-report.sh) from the checkout root. It uses the
+checkout’s SDK and a temporary directory.
 
 ```sh
 sh examples/check-report.sh
@@ -26,16 +33,24 @@ by the local test.
 
 ## Try your own calculation
 
+Edit `examples/report/` in a private checkout or `report-check/` in a fresh ZIP extraction.
+Keep `save.mjs` for the November demo.
+
 1. Keep a small synthetic input and the exact CSV your original function
-   produced. In a private copy, replace `availability` in `jobs/slots.ts`.
+   produced. Replace `availability` in `jobs/slots.ts`.
    Keep this file self-contained. Yield bounded strings, including the
    header and line endings. Keep the calculation deterministic and check
    cancellation between chunks.
 2. Update the synchronous parser and [manifest](jobs/report.json) together
-   if your input changes. The parser also checks the calendar month and
-   fixed `demo` label. Never use a caller-supplied account ID as authorization.
-3. From the checkout root, substitute your two paths. This **executes your
-   code with your permissions**. Review all imports first.
+   if your input changes. For example, if you rename `month` to `period`,
+   change the parser and both `required` and `properties` in `jobs/report.json`.
+   The check looks at top-level keys before the parser can rename them.
+   The sample parser also checks the month and the fixed `demo` label.
+   Never use a caller-supplied account ID as authorization.
+3. Review all imports first. This **executes your code with your permissions**.
+   From the extracted `sdk-report/` folder, substitute your paths in
+   `node report-check/check.mts ./sample.json ./original.csv`.
+   From the checkout root, use this command instead.
 
 ```sh
 sh examples/check-report.sh ./sample.json ./original.csv

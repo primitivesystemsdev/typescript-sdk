@@ -2,7 +2,7 @@
 
 Return a durable run ID from a server route and let the user collect their report later. Use Node 24.20.0 or later on 24.x, or Node 26.15.1 or later on 26.x. Keep the API key in a server secret store. Use one project and environment, with `read,run` only. Deploy separately with the console or CLI.
 
-**Does your CSV export time out?** [Compare a streaming report with your saved file](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/report) using the SDK offline. The example produces the `report.csv` that the recovery client expects.
+**Does your CSV export time out?** [Download the offline example](https://github.com/primitivesystemsdev/typescript-sdk/releases/download/csv-report-550cd7b7/sdk-report.zip) and verify its [SHA-256](https://github.com/primitivesystemsdev/typescript-sdk/releases/download/csv-report-550cd7b7/SHA256SUMS). Extract outside your app, review the code and run `node save.mjs` in `sdk-report/` to save 21,504 synthetic rows in `report.csv`. No install or account needed. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. [Compare your own export](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/report#try-your-own-calculation).
 
 **Adding your first background job to Next.js?** [Preview the 18 files with shadcn](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md#add-the-example) and run 38 tests offline. Already installed? [Compare four weeks of demand](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/forecast/next.md#forecast-four-weeks-of-sales) without an account. The example saves an approved forecast in PostgreSQL so the owner can check it from another device. The installer leaves your routes and database alone.
 
