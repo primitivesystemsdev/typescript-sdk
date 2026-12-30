@@ -11,8 +11,11 @@ Already submitted a development forecast? [Check the saved run from a fresh term
 
 For a CSV export that times out, [compare the streamed file](examples/report/README.md)
 with `sh examples/check-report.sh` from this checkout. Expect 424,052 bytes for
-the sample. With your own calculation, use a synthetic input and compare
-the exact bytes against the original export before deciding where to run it.
+the sample. Without a checkout, verify the [ZIP](https://github.com/primitivesystemsdev/typescript-sdk/releases/download/csv-report-550cd7b7/sdk-report.zip)
+against [SHA256SUMS](https://github.com/primitivesystemsdev/typescript-sdk/releases/download/csv-report-550cd7b7/SHA256SUMS).
+Review it outside the app and run `node save.mjs` in `sdk-report/` to
+save the synthetic CSV. For [your own calculation](examples/report/README.md#try-your-own-calculation),
+use one synthetic input to compare the worker’s bytes with the original CSV.
 
 From the checkout root on macOS or Linux with Node 24.24+ on 24.x, run
 `sh examples/check-approval.sh`. No install, API key or server is needed.
