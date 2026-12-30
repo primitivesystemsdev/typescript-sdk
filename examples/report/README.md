@@ -72,10 +72,80 @@ SDK 0.2.4 also supports Node 26. The sample uses `defineJob` and
 use local streams. The [recovery test](../report-recovery.test.mjs) has its own
 small CSV fixture.
 
-Keep `jobs/report.ts`, `jobs/slots.ts` and `jobs/report.json` together.
-The [server reader](../report-file.mjs) expects job `report`, filename
-`report.csv`, MIME type `text/csv` and `{ artifactId: file.id }`.
-Before any deployment, review the bundle and get approval. A run needs
-separate approval for its version, input and cost. If a reply went missing,
-[check the original request](../../README.md#what-can-i-do-after-a-lost-response)
-before doing anything else.
+## Check the estimate for a development report
+
+Already sent a request? [Recover that request](../../README.md#what-can-i-do-after-a-lost-response)
+before starting a new review.
+
+From the app folder above, try [the estimate check](review.test.mts) with
+SDK 0.2.4 and simulated responses. No project or key needed.
+
+```sh
+node --test report-check/review.test.mts
+```
+
+A 120-second attempt plus a 60-second start allowance gives a 180-second
+hold. The fixture quotes $0.018. A changed CSV stops before any HTTP.
+
+Use an approved development deployment of `report`. If you need one, run
+the [CLI](https://primitivesystems.dev/docs/cli) from `report-check/` with
+esbuild available to the project. Keep the three files in `jobs/` together.
+Validate `jobs/report.ts` first, review the bundle and get approval before
+uploading to a project where `report` is unused. Save the active version ID
+and bundle digest. Stop if activation is uncertain.
+
+With permission to read that project, call [reviewReport](review.mts)
+from a trusted, one-off server script outside the request. It reruns your
+calculation locally. Supply the same plain JSON input and original CSV
+bytes or stream, both synthetic. Inject a **read-only** key on the server.
+
+```ts
+import { reviewReport } from "./report-check/review.mts";
+
+const review = await reviewReport({
+  workspaceId, projectId, versionId, bundleDigest, readKey, ceilingMicroUsd: 18000,
+}, input, originalCsv);
+console.log(review.decision, review.estimate, review.blockers);
+```
+
+Only the limits go to the estimate endpoint. Input and CSV stay local.
+On `stop` or error, resolve the mismatch or budget issue first. On
+`review`, show the authorized owner the exact saved input, version and
+estimate. This reserves nothing and does not approve a run. Prices and
+the active version can change. If separately approved, save the original
+request and idempotency key [before submission](../../README.md#submit-from-your-backend).
+Keep `review.csvSha256` with that request. Pass it to the [server reader](../report-file.mjs)
+as `readReport(jobs, savedRunId, review.csvSha256)`. The reader expects
+job `report`, filename `report.csv`, MIME type `text/csv` and
+`{ artifactId: file.id }`.
+
+### Recover the CSV after a lost 202
+
+Try one approval and download with simulated HTTP, a private temporary
+SQLite file and SDK 0.2.4. In the fresh app folder above, keep `src` set
+to the same checkout. Copy the [reader](../report-file.mjs) beside
+`report-check/` only if that name is free.
+
+```sh
+test ! -e report-file.mjs && test ! -L report-file.mjs &&
+  cp -n "${src:?}/examples/report-file.mjs" . &&
+  node --test report-check/approved.test.mts
+```
+
+The [test](approved.test.mts) reopens SQLite. If the app saved the run ID
+but the customer missed the 202, the owner sees `queued`, then downloads
+424,052 verified bytes. If the **app** lost the service reply,
+`submission_unknown` persists. Reconcile it without another submission.
+
+The handlers import a JavaScript reader. For a TypeScript check, enable
+`allowJs` alongside NodeNext module resolution and `allowImportingTsExtensions`
+with `noEmit`.
+
+To reuse the [handlers](approved.mts), keep your sign-in, authorization
+and CSRF checks. Use one persistent private disk or port the atomic claim
+to your database. Save a new review once with `saveReportReview`. Keep the
+ID and exact review digest with the owner's approval. Only an authorized
+POST may call `approveReport` with a server key scoped to read and run.
+It can spend credit. It rechecks the version and quote, but cannot lock
+either. Skip manual submission. For status and download call `reportStatus`
+with read-only access and the original ID.
