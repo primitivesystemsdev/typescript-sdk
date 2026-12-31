@@ -139,16 +139,17 @@ const jobs = new Jobs({ apiKey: process.env.JOBS_API_KEY, retries: 0 })
 
 // Pass the authorized request from your database, including its saved input.
 export async function submitReport(request) {
-  if (!request.idempotencyKey) throw new Error("Missing saved request key")
-  const receipt = await jobs.runs.create("report", {
-    input: request.input,
-    idempotencyKey: request.idempotencyKey
-  })
+  const { input, idempotencyKey } = request
+  if (input === undefined || typeof idempotencyKey !== "string" || !idempotencyKey.trim())
+    throw new Error("Missing saved request input or key")
+  const receipt = await jobs.runs.create("report", { input, idempotencyKey })
   if (typeof receipt?.id !== "string" || !receipt.id)
     throw new Error("Missing run ID. Keep the original request unresolved.")
   return receipt
 }
 ```
+
+If you restore a request from JSON, check that both the original input and key survived. Omitting the key lets the SDK generate a new one on each call. From this repository, run `node --test --test-name-pattern="README report" sdk.test.mjs` to simulate a lost reply and an incomplete restore offline.
 
 Save the returned receipt ID against the authenticated owner’s request before responding with HTTP 202. The server deduplicates matching requests with the same key and input. An input change requires a different key. Repeating an interrupted request with its original key is distinct from a replay, which starts another billed run. A network error can leave the original outcome unknown.
 

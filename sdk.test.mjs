@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { hash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { Jobs, JobsError, origin } from "./index.mjs";
 
 test("reject ambiguous origins and insecure remote transport", () => {
@@ -123,6 +125,40 @@ test("one matching run cannot identify a lost submission", async (t) => {
   }
 
   assert.deepEqual(await simulate(true), await simulate(false));
+});
+
+test("README report stops on a partial restore after a lost reply", async (t) => {
+  const markdown = readFileSync(new URL("./README.md", import.meta.url), "utf8");
+  const [, code] = markdown.match(/```js\nimport \{ Jobs \} from "@primitivesystemsdev\/sdk"\n([\s\S]*?)\n```/);
+  const baseUrl = "https://fixture.invalid";
+  const submit = runInNewContext(code.replace("export async", "async") + "\nsubmitReport", {
+    Jobs: class extends Jobs {
+      constructor(options) { super({ ...options, baseUrl }); }
+    },
+    process: { env: { JOBS_API_KEY: "synthetic" } },
+  });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, { method, headers, body }) => {
+    calls.push([url, method, headers["idempotency-key"], JSON.parse(body)]);
+    if (calls.length === 1) throw new TypeError("Reply lost");
+    return Response.json({ id: "run_demo" }, { status: 202 });
+  });
+  const input = { accountId: "demo", month: "2026-11" };
+  const saved = JSON.stringify({ input, idempotencyKey: "report:42" });
+  await assert.rejects(submit(JSON.parse(saved)), (e) => e.error?.outcome === "unknown");
+  for (const partial of [
+    { input },
+    { input, idempotencyKey: " " },
+    { input, idempotencyKey: 42 },
+    { idempotencyKey: "report:42" },
+  ]) {
+    await assert.rejects(submit(JSON.parse(JSON.stringify(partial))), /Missing saved/);
+  }
+  const post = [baseUrl + "/v1/jobs/report/runs", "POST", "report:42", { input }];
+  assert.deepEqual(calls, [post]);
+  // Only this synthetic fixture still permits a first execution.
+  assert.equal((await submit(JSON.parse(saved))).id, "run_demo");
+  assert.deepEqual(calls, [post, post]);
 });
 
 test("An uncertain run must not invite a fresh submission", async (t) => {
