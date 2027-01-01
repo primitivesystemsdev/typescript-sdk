@@ -35,6 +35,10 @@ Open this folder in your editor and [compare the examples](#compare-the-examples
 
 ## Use an existing project
 
+Already use `@primitivesystemsdev/sdk`? Try the item in a
+[private demo folder](#start-in-a-private-demo-folder). In shadcn 4.24.1,
+the preview shows `+` even when installing the item would downgrade your SDK.
+
 With `"tsx": false` in `components.json`, shadcn renames `demand.ts` to
 `demand.js` but leaves the `.ts` imports unchanged. Use the
 [private demo folder](#start-in-a-private-demo-folder) in that case.
@@ -84,7 +88,7 @@ If the project has `@primitivesystemsdev/sdk` or `examples/primitive-forecast/`,
 [keep your files](next.md#keep-your-existing-files) and skip this install.
 
 For a new install with balance checks before review and approval, use the
-[commit-pinned GitHub install](next.md#add-the-example) (SDK 0.2.4, 38 tests).
+[commit-pinned GitHub install](next.md#add-the-example) (SDK 0.2.5, 38 tests).
 The alias below installs the earlier `registry-v1.0.1` release. Choose one.
 
 ```sh

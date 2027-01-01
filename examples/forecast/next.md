@@ -22,21 +22,21 @@ then return here to preview and test this revision in that folder.
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Check that
 `examples/primitive-forecast/` is unused and the project has no dependency on
 `@primitivesystemsdev/sdk`. Review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1),
-[the registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/7be977238425be2fa5eb7e381ed07a56724c5ade/registry.json) and its two pinned registry dependencies.
+[the registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/ff82f1d5f35b569109d2042199887762076120f6/registry.json) and its two pinned registry dependencies.
 Preview the changes from the app root in Bash or Zsh.
 
 ```sh
-npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#7be977238425be2fa5eb7e381ed07a56724c5ade' --dry-run
+npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#ff82f1d5f35b569109d2042199887762076120f6' --dry-run
 ```
 
 Expect **18 files and one npm dependency**. The files include the server
 handlers, PostgreSQL store, price review, React view and tests. If the
 preview matches, run the install command below. It
-copies them and installs SDK 0.2.4. It leaves the routes unmounted and the
+copies them and installs SDK 0.2.5. It leaves the routes unmounted and the
 SQL unapplied. Review the package and lockfile changes afterward.
 
 ```sh
-npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#7be977238425be2fa5eb7e381ed07a56724c5ade' --yes
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-nextjs#ff82f1d5f35b569109d2042199887762076120f6' --yes
 ```
 
 From that project root, run these checks.
@@ -90,7 +90,7 @@ Copy [forecast-wire.mts](../forecast-wire.mts) as `wire.mts` and
 [forecast-next.mts](../forecast-next.mts) beside `forecast-store.mts`.
 For the cost step, use the [review helper](review.md#add-the-review-to-your-app).
 For the file list, choose
-[the current example](https://github.com/primitivesystemsdev/typescript-sdk/blob/7be977238425be2fa5eb7e381ed07a56724c5ade/registry.json),
+[the current example](https://github.com/primitivesystemsdev/typescript-sdk/blob/ff82f1d5f35b569109d2042199887762076120f6/registry.json),
 [the previous GitHub install](https://github.com/primitivesystemsdev/typescript-sdk/blob/f9ef17fd0cfbd1505278f7304ed6bdf687e382e4/registry.json)
 or [registry-v1.0.1](https://github.com/primitivesystemsdev/typescript-sdk/blob/dc74709d19831ab443bcb7c9e778165470c8ec68/registry.json).
 The [React view](#reopen-the-forecast-in-react) is optional. If you only

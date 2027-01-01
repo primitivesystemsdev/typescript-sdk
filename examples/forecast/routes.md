@@ -37,8 +37,8 @@ read-only client asks for a quote without sending the forecast input.
 
 ## Try it in an existing project
 
-The [project skill](https://github.com/primitivesystemsdev/typescript-sdk/blob/0a7acc6e1ea365e3fac6f307fcab64cf4ae646c1/skills/serverless-worker-routes/SKILL.md)
-gives your coding agent the steps. The [shadcn item](https://github.com/primitivesystemsdev/typescript-sdk/blob/7be977238425be2fa5eb7e381ed07a56724c5ade/registry.json)
+The [project skill](https://github.com/primitivesystemsdev/typescript-sdk/blob/9962ed78b41ea99d82594ead86f67ad003c602c1/skills/serverless-worker-routes/SKILL.md)
+gives your coding agent the steps. The [shadcn item](https://github.com/primitivesystemsdev/typescript-sdk/blob/ff82f1d5f35b569109d2042199887762076120f6/registry.json)
 copies working TypeScript files into your app. You can use either on its own.
 
 ### Ask a coding agent to try the routes
@@ -53,19 +53,20 @@ To add the skill, use a trusted Git project and check for an existing
 installing. Replace `codex` with `claude-code` for Claude Code.
 
 ```sh
-gh skill preview primitivesystemsdev/typescript-sdk skills/serverless-worker-routes@0a7acc6e1ea365e3fac6f307fcab64cf4ae646c1
+gh skill preview primitivesystemsdev/typescript-sdk skills/serverless-worker-routes@9962ed78b41ea99d82594ead86f67ad003c602c1
 ```
 
 ```sh
-gh skill install primitivesystemsdev/typescript-sdk skills/serverless-worker-routes --pin 0a7acc6e1ea365e3fac6f307fcab64cf4ae646c1 --scope project --agent codex
+gh skill install primitivesystemsdev/typescript-sdk skills/serverless-worker-routes --pin 9962ed78b41ea99d82594ead86f67ad003c602c1 --scope project --agent codex
 ```
 
 If you use the Skills CLI instead, review [skills 1.12.2](https://www.npmjs.com/package/skills/v/1.12.2).
-Choose Project and decline additional skills. This copies the guide and
-records the version in `skills-lock.json`.
+Choose **Project** and confirm the copy. If asked to install `find-skills`,
+choose **No**. Check the project copy and its revision in `skills-lock.json`.
+The CLI can also remember your choice in your home directory.
 
 ```sh
-npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/typescript-sdk@0a7acc6e1ea365e3fac6f307fcab64cf4ae646c1 --skill serverless-worker-routes --agent codex --copy --no-telemetry
+npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/typescript-sdk@9962ed78b41ea99d82594ead86f67ad003c602c1 --skill serverless-worker-routes --agent codex --copy --no-telemetry
 ```
 
 ### Add the example with shadcn
@@ -82,12 +83,12 @@ the changes first. If `components.json` sets `"tsx": false`, use a
 installer keeps the `demand.ts` filename.
 
 ```sh
-npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#7be977238425be2fa5eb7e381ed07a56724c5ade' --dry-run
+npm_config_ignore_scripts=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#ff82f1d5f35b569109d2042199887762076120f6' --dry-run
 ```
 
 Expect six new files and one dependency. If you use the shadcn MCP server,
 you can also search for “background worker” with `search_items_in_registries`.
-Pass `registries: ["primitivesystemsdev/typescript-sdk#7be977238425be2fa5eb7e381ed07a56724c5ade"]`.
+Pass `registries: ["primitivesystemsdev/typescript-sdk#ff82f1d5f35b569109d2042199887762076120f6"]`.
 The query `background worker` finds the two routes. Search for `forecast`
 to compare all three items, including the PostgreSQL and Next.js versions.
 A new project won’t search this registry by default.
@@ -97,10 +98,10 @@ To install the two handlers, calculation, module settings, tests and license,
 run
 
 ```sh
-npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#7be977238425be2fa5eb7e381ed07a56724c5ade' --yes
+npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add 'primitivesystemsdev/typescript-sdk/forecast-routes#ff82f1d5f35b569109d2042199887762076120f6' --yes
 ```
 
-Check that the manifest and lockfile added `@primitivesystemsdev/sdk@0.2.4`.
+Check that the manifest and lockfile added `@primitivesystemsdev/sdk@0.2.5`.
 Review the files, then run the local tests.
 
 ```sh

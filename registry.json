@@ -8,7 +8,7 @@
       "type": "registry:item",
       "title": "Recover a private CSV after a lost response",
       "description": "Submit a saved request with the Primitive SDK and verify the returned file. Includes a Node.js test with a local HTTP server and temporary SQLite storage.",
-      "dependencies": ["@primitivesystemsdev/sdk@0.2.4"],
+      "dependencies": ["@primitivesystemsdev/sdk@0.2.5"],
       "files": [
         {
           "path": "examples/report-file.mjs",
@@ -33,7 +33,7 @@
       "type": "registry:item",
       "title": "Run a TypeScript background worker from a serverless app",
       "description": "Approve a demand forecast and check its result later with the Primitive SDK. Try simultaneous approvals and a lost receipt locally with simulated HTTP and SQLite.",
-      "dependencies": ["@primitivesystemsdev/sdk@0.2.4"],
+      "dependencies": ["@primitivesystemsdev/sdk@0.2.5"],
       "files": [
         {
           "path": "examples/forecast-submit.mts",
@@ -74,7 +74,7 @@
       "title": "Save serverless worker approvals in PostgreSQL",
       "description": "Keep the forecast request and receipt across app restarts. Includes the two TypeScript routes, an optional SQL schema and a two-connection check. The installer leaves your database alone.",
       "registryDependencies": [
-        "primitivesystemsdev/typescript-sdk/forecast-routes#285aeebe2abb79e4802c118801979419b7f6c2d1"
+        "primitivesystemsdev/typescript-sdk/forecast-routes#b9a419dd9754cde1fe10a41714c31a5f0f5ac563"
       ],
       "files": [
         {
@@ -101,7 +101,7 @@
       "title": "Connect a Next.js app to a background worker for forecasts",
       "description": "Add forecast approval to a Next.js 16 app with sign-in and PostgreSQL. Includes the approval and status adapters, a price review helper, a React result view and an offline test. You connect the routes, session check and database.",
       "registryDependencies": [
-        "primitivesystemsdev/typescript-sdk/forecast-postgres#5e98e1768af5a5ce6aad8ee9e7f77de2ec948253"
+        "primitivesystemsdev/typescript-sdk/forecast-postgres#1e14259533855fae30cc62eb30b8bab46f1dccd4"
       ],
       "files": [
         {
