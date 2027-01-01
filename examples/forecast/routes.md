@@ -61,8 +61,9 @@ gh skill install primitivesystemsdev/typescript-sdk skills/serverless-worker-rou
 ```
 
 If you use the Skills CLI instead, review [skills 1.12.2](https://www.npmjs.com/package/skills/v/1.12.2).
-Choose Project and decline additional skills. This copies the guide and
-records the version in `skills-lock.json`.
+Choose **Project** and confirm the copy. If asked to install `find-skills`,
+choose **No**. Check the project copy and its revision in `skills-lock.json`.
+The CLI can also remember your choice in your home directory.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/typescript-sdk@9962ed78b41ea99d82594ead86f67ad003c602c1 --skill serverless-worker-routes --agent codex --copy --no-telemetry
