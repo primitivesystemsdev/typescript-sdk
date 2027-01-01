@@ -31,6 +31,22 @@ To call it from your Node application, import `runForecast` from
 Use this for occasional work and bound concurrent calls. Thread startup can
 cost more than a small forecast. A process exit loses the work.
 
+## Check a report before changing your app
+
+From `examples/forecast/` in a reviewed checkout, use Node 24.24+ on 24.x
+on macOS or Linux. Both checks use the checkout’s SDK in temporary folders.
+Keep your app’s npm or signed archive imports unchanged.
+
+```sh
+sh ../check-report.sh && sh ../check-routes.sh
+```
+
+- **CSV export.** Expect a 424,052-byte match. Then [compare your own CSV](../report/README.md#try-your-own-calculation).
+- **Next.js.** The [route tests](routes.md#run-it-offline) simulate HTTP.
+  Concurrent approvals create one run. A lost reply stays unresolved.
+  Already have the SDK? Preview the [App Router example](next.md#add-the-example)
+  in a [separate project](shadcn.md#start-in-a-private-demo-folder).
+
 ## Try a CSV of weekly totals
 
 [Try the weekly planner](https://primitive-stockroom.vercel.app/weekly/) with
@@ -182,7 +198,8 @@ cancellation. Nothing is submitted or deployed.
 ## Run the job in a CommonJS app
 
 Does your route return a file? [Compare a streaming CSV with your original
-export](../report/README.md#use-the-sdk-already-in-your-app) using your installed SDK.
+export](../report/README.md#use-the-sdk-already-in-your-app) with an existing
+`@primitivesystemsdev/sdk` installation.
 
 A new `npm init -y` app can have `"type": "commonjs"`. In that app, Node
 can reject the `import` in `forecast.ts` even when the CLI builds the job.
