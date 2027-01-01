@@ -74,7 +74,7 @@
       "title": "Save serverless worker approvals in PostgreSQL",
       "description": "Keep the forecast request and receipt across app restarts. Includes the two TypeScript routes, an optional SQL schema and a two-connection check. The installer leaves your database alone.",
       "registryDependencies": [
-        "primitivesystemsdev/typescript-sdk/forecast-routes#285aeebe2abb79e4802c118801979419b7f6c2d1"
+        "primitivesystemsdev/typescript-sdk/forecast-routes#b9a419dd9754cde1fe10a41714c31a5f0f5ac563"
       ],
       "files": [
         {
