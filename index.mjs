@@ -249,13 +249,13 @@ export class Jobs {
               Date.parse(retryAfter) - Date.now() ||
               wait,
           );
-        throw new JobsError(
-          response.status,
-          json?.error ?? {
-            code: "BAD_RESPONSE",
-            message: "Invalid API response",
-          },
-        );
+        const problem = json?.error;
+        if (typeof problem?.code === "string" && typeof problem.message === "string")
+          throw new JobsError(response.status, problem);
+        throw new JobsError(response.status, {
+          code: "BAD_RESPONSE",
+          message: "Invalid API response",
+        });
       } catch (error) {
         signal?.throwIfAborted();
         const retryable =
