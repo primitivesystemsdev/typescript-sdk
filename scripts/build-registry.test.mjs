@@ -91,7 +91,7 @@ test("reject changed paths, targets and floating references even after refreshin
   const original = text(file);
   for (const edit of [
     xs => { xs[0].dependencies[0] = "@primitivesystemsdev/sdk@latest"; },
-    xs => { xs[1].dependencies[0] = "@primitivesystemsdev/sdk@0.2.3"; },
+    xs => { xs[1].dependencies[0] = "@primitivesystemsdev/sdk@0.2.4"; },
     xs => { xs[0].files[0].path = "../local.mjs"; },
     xs => { xs[1].files[0].target = "~/app/page.tsx"; },
     xs => { xs[2].registryDependencies[0] = "primitivesystemsdev/typescript-sdk/forecast-routes#main"; },

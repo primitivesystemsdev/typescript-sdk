@@ -6,8 +6,8 @@ import { dirname, join } from "node:path";
 const schema = "https://ui.shadcn.com/schema/";
 const repo = "primitivesystemsdev/typescript-sdk";
 const contracts = new Map([
-  ["report-recovery", { count: 3, folder: "report", sdk: "0.2.4" }],
-  ["forecast-routes", { count: 6, folder: "forecast", sdk: "0.2.4" }],
+  ["report-recovery", { count: 3, folder: "report", sdk: "0.2.5" }],
+  ["forecast-routes", { count: 6, folder: "forecast", sdk: "0.2.5" }],
   ["forecast-postgres", { count: 3, folder: "forecast", parent: "forecast-routes" }],
   ["forecast-nextjs", { count: 9, folder: "forecast", parent: "forecast-postgres" }],
 ]);
