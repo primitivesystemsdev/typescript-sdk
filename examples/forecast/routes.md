@@ -37,7 +37,7 @@ read-only client asks for a quote without sending the forecast input.
 
 ## Try it in an existing project
 
-The [project skill](https://github.com/primitivesystemsdev/typescript-sdk/blob/0a7acc6e1ea365e3fac6f307fcab64cf4ae646c1/skills/serverless-worker-routes/SKILL.md)
+The [project skill](https://github.com/primitivesystemsdev/typescript-sdk/blob/9962ed78b41ea99d82594ead86f67ad003c602c1/skills/serverless-worker-routes/SKILL.md)
 gives your coding agent the steps. The [shadcn item](https://github.com/primitivesystemsdev/typescript-sdk/blob/ff82f1d5f35b569109d2042199887762076120f6/registry.json)
 copies working TypeScript files into your app. You can use either on its own.
 
@@ -53,11 +53,11 @@ To add the skill, use a trusted Git project and check for an existing
 installing. Replace `codex` with `claude-code` for Claude Code.
 
 ```sh
-gh skill preview primitivesystemsdev/typescript-sdk skills/serverless-worker-routes@0a7acc6e1ea365e3fac6f307fcab64cf4ae646c1
+gh skill preview primitivesystemsdev/typescript-sdk skills/serverless-worker-routes@9962ed78b41ea99d82594ead86f67ad003c602c1
 ```
 
 ```sh
-gh skill install primitivesystemsdev/typescript-sdk skills/serverless-worker-routes --pin 0a7acc6e1ea365e3fac6f307fcab64cf4ae646c1 --scope project --agent codex
+gh skill install primitivesystemsdev/typescript-sdk skills/serverless-worker-routes --pin 9962ed78b41ea99d82594ead86f67ad003c602c1 --scope project --agent codex
 ```
 
 If you use the Skills CLI instead, review [skills 1.12.2](https://www.npmjs.com/package/skills/v/1.12.2).
@@ -65,7 +65,7 @@ Choose Project and decline additional skills. This copies the guide and
 records the version in `skills-lock.json`.
 
 ```sh
-npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/typescript-sdk@0a7acc6e1ea365e3fac6f307fcab64cf4ae646c1 --skill serverless-worker-routes --agent codex --copy --no-telemetry
+npx --workspaces=false --ignore-scripts skills@1.12.2 add primitivesystemsdev/typescript-sdk@9962ed78b41ea99d82594ead86f67ad003c602c1 --skill serverless-worker-routes --agent codex --copy --no-telemetry
 ```
 
 ### Add the example with shadcn
