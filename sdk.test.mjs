@@ -75,6 +75,24 @@ test("recover an accepted job and verify private bytes", async (t) => {
     e => e instanceof JobsError && e.code === "DIGEST_MISMATCH");
 });
 
+test("a gateway error during a report download still has a code and message", async (t) => {
+  const jobs = new Jobs({ baseUrl: "https://fixture.invalid", apiKey: "synthetic", retries: 0 });
+  const fallback = { code: "BAD_RESPONSE", message: "Invalid API response" };
+  const busy = { code: "BUSY", message: "Try later", retryable: true };
+  const fetchMock = t.mock.method(globalThis, "fetch");
+  for (const [error, expected] of [
+    ["Service Unavailable", fallback],
+    [{ code: 503, message: "Busy" }, fallback],
+    [{ code: "BUSY" }, fallback],
+    [busy, busy],
+  ]) {
+    fetchMock.mock.mockImplementation(async () => Response.json({ error }, { status: 503 }));
+    await assert.rejects(jobs.artifacts.download("art_report"), {
+      name: "JobsError", status: 503, code: expected.code, message: expected.message, error: expected,
+    });
+  }
+});
+
 test("one matching run cannot identify a lost submission", async (t) => {
   const input = { month: "2026-11" };
   const requestKey = "report:42";

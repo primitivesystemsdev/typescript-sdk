@@ -44,7 +44,7 @@ The first submission loses its reply. Check that the client sends the same key a
 
 What happens if the worker accepts a report and the app never gets the run ID? Try this in a standalone npm project on macOS or Linux with npm 11 and Git. Use Node 24.20+ on 24.x or 26.15.1+ on 26.x. You can use a plain Node project without React, a shadcn configuration or a Primitive account.
 
-Review the [GitHub registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/registry.json), [server helpers](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) and [test](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-recovery.test.mjs) first. Start with a clean working tree, no existing Primitive dependency and an unused `examples/primitive-report/` path. The command installs SDK 0.2.4, updates the npm manifest and lockfile and copies the two files and MIT license.
+Review the [GitHub registry item](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/registry.json), [server helpers](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-file.mjs) and [test](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/examples/report-recovery.test.mjs) first. Start with a clean working tree, no existing Primitive dependency and an unused `examples/primitive-report/` path. The command installs the SDK version pinned in `registry.json`, updates the npm manifest and lockfile and copies the two files and MIT license.
 
 ```sh
 npm_config_ignore_scripts=true npm_config_save_exact=true npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/typescript-sdk/report-recovery --yes &&
@@ -83,11 +83,13 @@ matching SHA-256 line. Check the file counts, targets and dependencies in
 
 ## Install in an application
 
-For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/sdk), install the SDK on the server and use the imports below. Version 0.2.4 adds Node 26 support with the same runtime and TypeScript declarations as 0.2.3.
+For the [public npm package](https://www.npmjs.com/package/@primitivesystemsdev/sdk), install the SDK on the server and use the imports below. Version 0.2.5 keeps the HTTP status and sets `JobsError.code` to `BAD_RESPONSE` if a gateway returns an error without a string code and message. For a failed download, keep the original run ID.
 
 ```sh
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.4
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.5
 ```
+
+**Try a CSV worker with the SDK you just installed.** Use macOS or Linux with Node 24.24+ on 24.x or 26.15.1+ on 26.x. Extract the [source ZIP](https://github.com/primitivesystemsdev/typescript-sdk/archive/aa9bcba402097f3b7e367b517de3b19350cc0130.zip) outside your app. Set `src` to the extracted folder’s absolute path. From your development app, review and run the [copy and check commands](https://github.com/primitivesystemsdev/typescript-sdk/blob/aa9bcba402097f3b7e367b517de3b19350cc0130/examples/report/README.md#use-the-sdk-already-in-your-app). They create `report-check/` and test the worker locally. Expect three passing tests and `Local match: report.csv, 424052 bytes. Nothing uploaded.` No API key needed.
 
 **Writing your first worker in a CommonJS app?** [Run the forecast job locally](https://github.com/primitivesystemsdev/typescript-sdk/tree/main/examples/forecast#run-the-job-in-a-commonjs-app) without changing the app’s package type. Keep the entry at `jobs/NAME.ts` with a matching `jobs/NAME.json` for the CLI. A successful bundle preview alone does not test the local import.
 
@@ -119,7 +121,7 @@ Yes. The examples repository requires Node 24.20+ on the 24.x line. Start in a s
 ```sh
 git clone https://github.com/primitivesystemsdev/examples.git
 cd examples
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.4
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.5
 node --test examples/accept-prices.test.mjs
 ```
 
@@ -167,15 +169,15 @@ Save the returned receipt ID against the authenticated owner’s request before 
 
 Save the original action, scope, input and key together before the first send. For an intentional replay, save the source run ID and a separate key for that action. Use `jobs.runs.replay(sourceId, replayKey)` with the original pair only to recover that replay. Never replay to recover a missing create receipt. Interruption or cancellation of the local wait can also leave acceptance unknown.
 
-SDK versions 0.2.1 through 0.2.4 report `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
+SDK versions 0.2.1 through 0.2.5 report `outcome: "unknown"` and `retryable: false` on ambiguous submission errors returned as `JobsError`. A direct rejection with no earlier uncertainty keeps the service hint. The client has no memory of calls made in another process. Persist uncertainty until you reconcile the original request.
 
-SDK versions 0.2.0 through 0.2.4 allow two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
+SDK versions 0.2.0 through 0.2.5 allow two retries by default. For a single submission attempt, construct the client with `retries: 0` **before** sending. Persist that attempt in your application so a queue retry or restart also respects the limit. This setting does not cancel accepted work or change the job's own retry budget.
 
 ### Can I find a run by submission key?
 
 No. `runs.list` searches history. Build a new object with only the [filters](index.d.ts) you need, such as `await jobs.runs.list({ job: "report" })`. Never pass your saved request. In 0.2.0 extra fields can put private inputs or keys in the URL, and passing a `URLSearchParams` object can leave the search unfiltered.
 
-SDK versions 0.2.1 through 0.2.4 accept a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
+SDK versions 0.2.1 through 0.2.5 accept a plain object with optional string fields `job`, `status`, `cursor`, `from`, `to` and `runId`. Class instances, extra fields (even when set to `undefined`) and non-string values other than `undefined` throw `TypeError` before the request. If you handle validation failures, put the call itself inside `try/catch`.
 
 ## Retrieve a result
 
@@ -183,7 +185,7 @@ After checking application ownership of the requested run, poll `jobs.runs.get(i
 
 ### How do I check the same result I just read?
 
-In 0.2.3 and 0.2.4, use `runs.snapshot` when you need both the output and the
+In 0.2.3 through 0.2.5, use `runs.snapshot` when you need both the output and the
 execution evidence. It reads the run once. Keep the snapshot on the server
 for this request. Pass the receipt saved for the authorized owner in the
 original project and environment.
@@ -228,7 +230,7 @@ A run can stay `succeeded` after its files expire. Check the selected file’s `
 
 If verification reports `UNVERIFIED`, read the original run again. A missing file alone cannot establish expiry. Check any saved copy against the expected contents. Starting another run can use more credit.
 
-SDK versions 0.2.1 through 0.2.4 include both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
+SDK versions 0.2.1 through 0.2.5 include both run fields in the TypeScript declarations. When using 0.2.0, the API can return them even though the declarations omit them. Older clients can report a disagreement when both reads omit the selected file.
 
 ## Worker contract
 
