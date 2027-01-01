@@ -75,7 +75,9 @@ isolated folder, including an ES module boundary for CommonJS apps.
   cd report-check &&
   cp "$src/examples/forecast/jobs/package.json" . &&
   cp -R "$src/examples/report/jobs" . &&
-  cp "$src/examples/report/"*.mts "$src/examples/report/input.json" . &&
+  cp "$src/examples/report/check.mts" "$src/examples/report/check.test.mts" . &&
+  cp "$src/examples/report/review.mts" "$src/examples/report/review.test.mts" . &&
+  cp "$src/examples/report/input.json" . &&
   node --test check.test.mts &&
   node check.mts
 )
@@ -160,11 +162,16 @@ job `report`, filename `report.csv`, MIME type `text/csv` and
 
 Try one approval and download with simulated HTTP, a private temporary
 SQLite file and SDK 0.2.4. In the fresh app folder above, keep `src` set
-to the same checkout. Copy the [reader](../report-file.mjs) beside
-`report-check/` only if that name is free.
+to the same checkout. Add the [approval handlers](approved.mts) and
+their test together with the [reader](../report-file.mjs) they import.
+If an earlier setup already copied the two `approved` files, compare them
+with the checkout. If both match, omit the three lines for those files.
 
 ```sh
 test ! -e report-file.mjs && test ! -L report-file.mjs &&
+  test ! -e report-check/approved.mts && test ! -L report-check/approved.mts &&
+  test ! -e report-check/approved.test.mts && test ! -L report-check/approved.test.mts &&
+  cp -n "${src:?}/examples/report/approved.mts" "$src/examples/report/approved.test.mts" report-check/ &&
   cp -n "${src:?}/examples/report-file.mjs" . &&
   node --test report-check/approved.test.mts
 ```
@@ -174,9 +181,9 @@ but the customer missed the 202, the owner sees `queued`, then downloads
 424,052 verified bytes. If the **app** lost the service reply,
 `submission_unknown` persists. Reconcile it without another submission.
 
-The handlers import a JavaScript reader. For a TypeScript check, enable
-`allowJs` alongside NodeNext module resolution and `allowImportingTsExtensions`
-with `noEmit`.
+The handlers import a JavaScript reader and use `Array.prototype.toSorted`. For a
+TypeScript check, use the ES2023 library or later with NodeNext module
+resolution, `allowJs`, `allowImportingTsExtensions` and `noEmit`.
 
 To reuse the [handlers](approved.mts), keep your sign-in, authorization
 and CSRF checks. Use one persistent private disk or port the atomic claim
